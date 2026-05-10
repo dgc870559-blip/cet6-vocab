@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>CET-6 记单词</title>
+<style>
+/* Reset & Base */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary: #4F6EF7;
+  --primary-light: #EEF0FF;
+  --success: #34C759;
+  --warning: #FF9500;
+  --danger: #FF3B30;
+  --bg: #F5F6FA;
+  --card-bg: #FFFFFF;
+  --text: #1C1C1E;
+  --text-secondary: #8E8E93;
+  --border: #E5E5EA;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --radius: 16px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow-x: hidden;
+}
+
+#app {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+header {
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+header h1 { font-size: 18px; font-weight: 700; }
+
+#today-count {
+  font-size: 12px;
+  color: var(--primary);
+  background: var(--primary-light);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Main Content */
+main {
+  flex: 1;
+  padding: 16px;
+  padding-bottom: 80px;
+  max-width: 900px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.view { display: none; }
+.view.active { display: block; }
+
+/* ===== Card ===== */
+.card-container { perspective: 1000px; margin-bottom: 16px; }
+
+.card {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 3 / 4;
+  max-height: 480px;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.5s ease;
+  cursor: pointer;
+  margin: 0 auto;
+}
+
+.card.flipped { transform: rotateY(180deg); }
+
+.card-front, .card-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  text-align: center;
+}
+
+.card-front {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+}
+
+.word-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.word-row .word {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.speak-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.2);
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, transform 0.15s;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.card-front .speak-btn:hover { background: rgba(255,255,255,0.35); }
+.card-front .speak-btn:active { transform: scale(0.9); }
+.card-front .speak-btn.speaking { background: rgba(255,255,255,0.45); animation: pulse 0.8s infinite; }
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.card-front .phonetic {
+  font-size: 14px;
+  opacity: 0.85;
+  margin-bottom: 12px;
+}
+
+.card-front .hint {
+  font-size: 12px;
+  opacity: 0.6;
+  margin-top: auto;
+}
+
+.card-back {
+  background: var(--card-bg);
+  transform: rotateY(180deg);
+  border: 2px solid #667eea;
+}
+
+.card-back .meaning {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--primary);
+  margin-bottom: 16px;
+}
+
+.card-back .example {
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+
+.card-back .example-cn {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+.speak-btn-back {
+  background: var(--primary-light);
+  color: var(--primary);
+  margin-top: 4px;
+}
+
+.speak-btn-back:hover { background: #DDE0FF; }
+.speak-btn-back:active { transform: scale(0.9); }
+.speak-btn-back.speaking { background: var(--primary); color: #fff; animation: pulse 0.8s infinite; }
+
+/* Card Navigation */
+.card-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+#card-index { font-size: 13px; color: var(--text-secondary); min-width: 50px; text-align: center; }
+
+.card-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* Buttons */
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.btn-primary:active { background: #3D56D4; transform: scale(0.97); }
+
+.btn-outline {
+  background: var(--card-bg);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.btn-outline:active { background: var(--primary-light); border-color: var(--primary); }
+
+/* ===== Quiz ===== */
+.quiz-setup {
+  text-align: center;
+  padding-top: 24px;
+}
+
+.quiz-setup h2 { font-size: 22px; margin-bottom: 20px; }
+
+.quiz-mode {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.quiz-mode .btn-outline.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.quiz-progress { margin-bottom: 20px; }
+
+#quiz-progress-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: block;
+  margin-bottom: 6px;
+}
+
+.progress-bar {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+#quiz-progress-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 3px;
+  transition: width 0.3s;
+  width: 0%;
+}
+
+.quiz-question {
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  padding: 24px 16px;
+  margin-bottom: 16px;
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  word-break: break-word;
+}
+
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.quiz-option {
+  padding: 14px 16px;
+  background: var(--card-bg);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  text-align: left;
+  word-break: break-word;
+}
+
+.quiz-option:active { background: var(--primary-light); }
+.quiz-option.correct { border-color: var(--success); background: #E8F8ED; }
+.quiz-option.wrong { border-color: var(--danger); background: #FFEEED; }
+
+.quiz-result {
+  text-align: center;
+  padding-top: 32px;
+}
+
+.quiz-result h2 { font-size: 22px; margin-bottom: 10px; }
+.quiz-result p { font-size: 16px; margin-bottom: 20px; color: var(--text-secondary); }
+#quiz-score { font-size: 32px; font-weight: 700; color: var(--primary); }
+
+/* ===== Review ===== */
+.review-empty { text-align: center; padding-top: 48px; color: var(--text-secondary); line-height: 1.8; }
+
+.review-count {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.review-scores {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.score-btn {
+  padding: 10px 4px;
+  background: var(--card-bg);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.2s, border-color 0.2s;
+  line-height: 1.4;
+}
+
+.score-btn small { font-size: 10px; color: var(--text-secondary); display: block; margin-top: 2px; }
+
+.score-btn:nth-child(1):active { background: #FFEEED; border-color: var(--danger); }
+.score-btn:nth-child(2):active { background: #FFF3E0; border-color: var(--warning); }
+.score-btn:nth-child(3):active { background: #EEF0FF; border-color: var(--primary); }
+.score-btn:nth-child(4):active { background: #E8F8ED; border-color: var(--success); }
+
+/* ===== Stats ===== */
+#view-stats h2 { font-size: 20px; margin-bottom: 20px; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+  max-width: 500px;
+}
+
+.stat-card {
+  background: var(--card-bg);
+  padding: 18px;
+  border-radius: var(--radius);
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.stat-number { font-size: 28px; font-weight: 700; margin-bottom: 2px; }
+.stat-label { font-size: 12px; color: var(--text-secondary); }
+.stat-card.mastered .stat-number { color: var(--success); }
+.stat-card.learning .stat-number { color: var(--primary); }
+.stat-card.new .stat-number { color: var(--text-secondary); }
+
+.stats-extra {
+  background: var(--card-bg);
+  padding: 16px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  line-height: 2;
+  font-size: 14px;
+  max-width: 500px;
+}
+
+.stats-extra span { font-weight: 600; color: var(--primary); }
+
+/* ===== Bottom Tab Bar ===== */
+.tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: var(--card-bg);
+  border-top: 1px solid var(--border);
+  padding: 4px 0 env(safe-area-inset-bottom, 4px) 0;
+  z-index: 10;
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: color 0.2s;
+  position: relative;
+}
+
+.tab.active { color: var(--primary); }
+.tab-icon { font-size: 20px; display: block; margin-bottom: 1px; }
+.tab-label { font-size: 10px; font-weight: 500; }
+
+.tab-badge {
+  position: absolute;
+  top: 1px;
+  right: 50%;
+  transform: translateX(22px);
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 16px;
+  height: 16px;
+  line-height: 16px;
+  border-radius: 8px;
+  text-align: center;
+  padding: 0 4px;
+}
+
+.hidden { display: none !important; }
+
+/* ===== Tablet: 600px+ ===== */
+@media (min-width: 600px) {
+  header { padding: 16px 24px; }
+  header h1 { font-size: 22px; }
+  #today-count { font-size: 14px; }
+  main { padding: 24px; padding-bottom: 80px; }
+
+  .card { max-width: 380px; max-height: 500px; }
+  .card-front, .card-back { padding: 32px 28px; }
+  .word-row .word { font-size: 38px; }
+  .speak-btn { width: 44px; height: 44px; font-size: 22px; }
+  .card-front .phonetic { font-size: 16px; }
+  .card-back .meaning { font-size: 24px; }
+  .card-back .example { font-size: 16px; }
+  .card-back .example-cn { font-size: 14px; }
+
+  .quiz-question { font-size: 26px; padding: 32px 24px; }
+  .quiz-options { flex-direction: row; flex-wrap: wrap; gap: 10px; max-width: 600px; }
+  .quiz-option { flex: 1 1 calc(50% - 10px); min-width: 200px; }
+
+  .score-btn { font-size: 14px; padding: 14px 8px; }
+  .score-btn small { font-size: 11px; }
+
+  .stats-grid { grid-template-columns: repeat(4, 1fr); max-width: 700px; }
+
+  .tab-icon { font-size: 24px; }
+  .tab-label { font-size: 12px; }
+}
+
+/* ===== Desktop: 1024px+ ===== */
+@media (min-width: 1024px) {
+  body { background: #EDEEF3; }
+
+  #app {
+    max-width: 1000px;
+    margin: 24px auto;
+    min-height: calc(100vh - 48px);
+    min-height: calc(100dvh - 48px);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 4px 40px rgba(0,0,0,0.12);
+    background: var(--bg);
+  }
+
+  header {
+    padding: 20px 32px;
+    border-radius: 20px 20px 0 0;
+  }
+
+  header h1 { font-size: 24px; }
+
+  main {
+    padding: 32px;
+    padding-bottom: 32px;
+    max-width: none;
+  }
+
+  /* Horizontal layout for browse on desktop */
+  #view-browse {
+    display: none;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 40px;
+    justify-content: center;
+  }
+
+  #view-browse.active { display: flex; }
+
+  #view-browse .card-container { flex-shrink: 0; margin-bottom: 0; }
+
+  #view-browse .card-nav,
+  #view-browse .card-actions {
+    display: none;
+  }
+
+  .card {
+    max-width: 340px;
+    max-height: 450px;
+  }
+
+  /* Desktop side panel for browse */
+  .browse-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 200px;
+  }
+
+  .quiz-question { font-size: 28px; }
+
+  .quiz-options { max-width: 700px; }
+
+  .stats-grid { max-width: 800px; }
+  .stats-extra { max-width: 800px; }
+  .stat-number { font-size: 36px; }
+  .stat-label { font-size: 14px; }
+
+  /* Tabs become top-level sidebar on desktop */
+  .tab-bar {
+    position: static;
+    border-top: none;
+    border-radius: 0 0 20px 20px;
+    padding: 12px 32px;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .tab {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 6px;
+    padding: 8px 20px;
+    border-radius: 10px;
+    transition: background 0.2s;
+  }
+
+  .tab:hover { background: var(--primary-light); }
+  .tab-icon { font-size: 18px; margin-bottom: 0; }
+  .tab-label { font-size: 14px; }
+
+  .tab-badge {
+    position: static;
+    transform: none;
+    margin-left: 4px;
+  }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>CET-6 记单词</h1>
+    <span id="today-count"></span>
+  </header>
+  <main>
+    <section id="view-browse" class="view active">
+      <div class="card-container">
+        <div class="card" id="card">
+          <div class="card-front">
+            <div class="word-row"><span class="word" id="card-word"></span><button class="speak-btn" id="card-speak" title="点击听发音">🔊</button></div>
+            <div class="phonetic" id="card-phonetic"></div>
+            <div class="hint">点击翻转查看释义</div>
+          </div>
+          <div class="card-back">
+            <div class="meaning" id="card-meaning"></div>
+            <div class="example" id="card-example"></div>
+            <div class="example-cn" id="card-example-cn"></div>
+            <button class="speak-btn speak-btn-back" id="card-speak-back" title="点击听发音">🔊</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-nav">
+        <button id="btn-prev" class="btn-outline">上一个</button>
+        <span id="card-index"></span>
+        <button id="btn-next" class="btn-outline">下一个</button>
+      </div>
+      <div class="card-actions">
+        <button id="btn-forget" class="btn-outline">忘记了</button>
+        <button id="btn-master" class="btn-primary">已掌握</button>
+      </div>
+      <div class="browse-panel">
+        <button id="btn-prev-desk" class="btn-outline">上一个</button>
+        <span id="card-index-desk"></span>
+        <button id="btn-next-desk" class="btn-outline">下一个</button>
+        <button id="btn-forget-desk" class="btn-outline">忘记了</button>
+        <button id="btn-master-desk" class="btn-primary">已掌握</button>
+      </div>
+    </section>
+    <section id="view-quiz" class="view">
+      <div class="quiz-setup" id="quiz-setup">
+        <h2>选择题测验</h2>
+        <div class="quiz-mode"><button class="btn-outline active" data-mode="en2cn">英译中</button><button class="btn-outline" data-mode="cn2en">中译英</button></div>
+        <button id="btn-start-quiz" class="btn-primary">开始测验 (20题)</button>
+      </div>
+      <div class="quiz-active hidden" id="quiz-active">
+        <div class="quiz-progress"><span id="quiz-progress-text"></span><div class="progress-bar"><div id="quiz-progress-fill"></div></div></div>
+        <div class="quiz-question" id="quiz-question"></div>
+        <div class="quiz-options" id="quiz-options"></div>
+        <div class="quiz-result hidden" id="quiz-result">
+          <h2>测验完成!</h2><p>得分: <span id="quiz-score"></span></p>
+          <button id="btn-retry-quiz" class="btn-primary">再来一轮</button>
+        </div>
+      </div>
+    </section>
+    <section id="view-review" class="view">
+      <div class="review-empty" id="review-empty"><p>今天没有需要复习的单词</p><p>先去浏览单词或做测验吧!</p></div>
+      <div class="review-active hidden" id="review-active">
+        <div class="review-count">今日待复习: <span id="review-count"></span></div>
+        <div class="card-container">
+          <div class="card" id="review-card">
+            <div class="card-front">
+              <div class="word-row"><span class="word" id="review-word"></span><button class="speak-btn" id="review-speak" title="点击听发音">🔊</button></div>
+              <div class="phonetic" id="review-phonetic"></div>
+              <div class="hint">点击翻转查看释义</div>
+            </div>
+            <div class="card-back">
+              <div class="meaning" id="review-meaning"></div>
+              <div class="example" id="review-example"></div>
+              <div class="example-cn" id="review-example-cn"></div>
+              <button class="speak-btn speak-btn-back" id="review-speak-back" title="点击听发音">🔊</button>
+            </div>
+          </div>
+        </div>
+        <div class="review-scores">
+          <button class="score-btn" data-score="1">完全不记得<br><small>重新学习</small></button>
+          <button class="score-btn" data-score="2">有点印象<br><small>困难</small></button>
+          <button class="score-btn" data-score="3">记得<br><small>一般</small></button>
+          <button class="score-btn" data-score="4">很简单<br><small>轻松</small></button>
+        </div>
+      </div>
+    </section>
+    <section id="view-stats" class="view">
+      <h2>学习统计</h2>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-number" id="stat-total">0</div><div class="stat-label">词库总数</div></div>
+        <div class="stat-card mastered"><div class="stat-number" id="stat-mastered">0</div><div class="stat-label">已掌握</div></div>
+        <div class="stat-card learning"><div class="stat-number" id="stat-learning">0</div><div class="stat-label">学习中</div></div>
+        <div class="stat-card new"><div class="stat-number" id="stat-new">0</div><div class="stat-label">未学习</div></div>
+      </div>
+      <div class="stats-extra">
+        <p>今日已复习: <span id="stat-today-reviewed">0</span> 个</p>
+        <p>今日待复习: <span id="stat-today-pending">0</span> 个</p>
+      </div>
+    </section>
+  </main>
+  <nav class="tab-bar">
+    <button class="tab active" data-tab="browse"><span class="tab-icon">📖</span><span class="tab-label">浏览</span></button>
+    <button class="tab" data-tab="quiz"><span class="tab-icon">✍️</span><span class="tab-label">测验</span></button>
+    <button class="tab" data-tab="review"><span class="tab-icon">🔄</span><span class="tab-label">复习</span><span class="tab-badge hidden" id="review-badge"></span></button>
+    <button class="tab" data-tab="stats"><span class="tab-icon">📊</span><span class="tab-label">统计</span></button>
+  </nav>
+</div>
+<script>
+// CET-6 近5年高频词汇 (~300词)
+const WORDS = [
+  { word: "abandon", phonetic: "/əˈbændən/", meaning: "v. 放弃；抛弃；放纵", example: "The government was forced to abandon the controversial policy due to widespread public opposition.", exampleCn: "由于公众的广泛反对，政府被迫放弃了这项有争议的政策。" },
+  { word: "absorb", phonetic: "/əbˈzɔːrb/", meaning: "v. 吸收；吸引...的注意；并入", example: "Higher education institutions should absorb innovative teaching methodologies to enhance student engagement.", exampleCn: "高等教育机构应吸收创新的教学方法以提高学生参与度。" },
+  { word: "abstract", phonetic: "/ˈæbstrækt/", meaning: "adj. 抽象的 n. 摘要 v. 提取", example: "The ability to comprehend abstract concepts is essential for advanced academic research.", exampleCn: "理解抽象概念的能力对于高级学术研究至关重要。" },
+  { word: "abundant", phonetic: "/əˈbʌndənt/", meaning: "adj. 丰富的；充裕的", example: "Regions with abundant natural resources do not necessarily achieve sustainable economic development.", exampleCn: "自然资源丰富的地区并不一定能实现可持续的经济发展。" },
+  { word: "abuse", phonetic: "/əˈbjuːz/", meaning: "v./n. 滥用；虐待；辱骂", example: "The excessive abuse of social media platforms has raised concerns about mental health among adolescents.", exampleCn: "过度滥用社交媒体平台引发了人们对青少年心理健康的担忧。" },
+  { word: "accelerate", phonetic: "/əkˈseləreɪt/", meaning: "v. 加速；促进", example: "The digital transformation has significantly accelerated the pace of industrial upgrading across all sectors.", exampleCn: "数字化转型显著加快了各行各业的产业升级步伐。" },
+  { word: "access", phonetic: "/ˈækses/", meaning: "n. 通道；使用权 v. 访问；获取", example: "Equal access to quality education remains a fundamental challenge in many developing regions.", exampleCn: "平等获取优质教育仍然是许多发展中地区面临的根本性挑战。" },
+  { word: "accommodate", phonetic: "/əˈkɑːmədeɪt/", meaning: "v. 容纳；为...提供住宿；适应", example: "The curriculum has been redesigned to accommodate students with diverse learning needs and backgrounds.", exampleCn: "课程已重新设计以适应具有不同学习需求和背景的学生。" },
+  { word: "accompany", phonetic: "/əˈkʌmpəni/", meaning: "v. 陪伴；伴随；为...伴奏", example: "Rapid urbanization is often accompanied by environmental degradation and social inequality.", exampleCn: "快速的城市化往往伴随着环境退化和社会不平等。" },
+  { word: "accomplish", phonetic: "/əˈkɑːmplɪʃ/", meaning: "v. 完成；实现；达到", example: "Meaningful social change cannot be accomplished without active participation from all stakeholders.", exampleCn: "没有所有利益相关者的积极参与，有意义的社会变革就无法实现。" },
+  { word: "account", phonetic: "/əˈkaʊnt/", meaning: "n. 账户；说明 v. 解释；占...比例", example: "The service sector now accounts for more than half of the country's gross domestic product.", exampleCn: "服务业现在占该国国内生产总值的一半以上。" },
+  { word: "accumulate", phonetic: "/əˈkjuːmjəleɪt/", meaning: "v. 积累；积聚", example: "Substantial evidence has been accumulated to demonstrate the adverse effects of air pollution on public health.", exampleCn: "大量证据已经积累起来证明空气污染对公众健康的不良影响。" },
+  { word: "accurate", phonetic: "/ˈækjərət/", meaning: "adj. 准确的；精确的", example: "Accurate data collection and analysis are prerequisites for evidence-based policy making.", exampleCn: "准确的数据收集和分析是循证决策的前提条件。" },
+  { word: "achieve", phonetic: "/əˈtʃiːv/", meaning: "v. 实现；达到；取得", example: "The country has achieved remarkable progress in poverty alleviation over the past four decades.", exampleCn: "过去四十年来，该国在扶贫方面取得了显著进展。" },
+  { word: "acknowledge", phonetic: "/əkˈnɑːlɪdʒ/", meaning: "v. 承认；确认收到；致谢", example: "It is widely acknowledged that climate change poses one of the greatest threats to human civilization.", exampleCn: "人们普遍承认气候变化对人类文明构成了最大威胁之一。" },
+  { word: "acquire", phonetic: "/əˈkwaɪər/", meaning: "v. 获得；购得；学到", example: "The ability to acquire new skills continuously has become indispensable in the modern job market.", exampleCn: "持续获取新技能的能力在现代就业市场中已变得不可或缺。" },
+  { word: "adapt", phonetic: "/əˈdæpt/", meaning: "v. 适应；改编", example: "Enterprises must adapt their business models to the ever-changing demands of the digital economy.", exampleCn: "企业必须使其商业模式适应数字经济不断变化的需求。" },
+  { word: "adequate", phonetic: "/ˈædɪkwət/", meaning: "adj. 足够的；适当的", example: "Without adequate investment in scientific research, a nation's long-term competitiveness will inevitably decline.", exampleCn: "没有对科学研究的足够投入，一个国家的长期竞争力将不可避免地下降。" },
+  { word: "adjust", phonetic: "/əˈdʒʌst/", meaning: "v. 调整；适应", example: "College freshmen often need time to adjust to the rigorous academic environment of higher education.", exampleCn: "大学新生通常需要时间来适应高等教育严格的学术环境。" },
+  { word: "administration", phonetic: "/ədˌmɪnɪˈstreɪʃn/", meaning: "n. 管理；行政；政府", example: "Efficient public administration is a cornerstone of good governance and social stability.", exampleCn: "高效的公共行政是良好治理和社会稳定的基石。" },
+  { word: "admire", phonetic: "/ədˈmaɪər/", meaning: "v. 钦佩；赞赏；欣赏", example: "We cannot help but admire the resilience demonstrated by communities in the face of natural disasters.", exampleCn: "我们不禁钦佩社区在面对自然灾害时表现出的韧性。" },
+  { word: "adopt", phonetic: "/əˈdɑːpt/", meaning: "v. 采用；收养；通过", example: "A growing number of countries have adopted legislative measures to curb carbon emissions.", exampleCn: "越来越多的国家已采取立法措施来遏制碳排放。" },
+  { word: "advance", phonetic: "/ədˈvæns/", meaning: "v./n. 前进；进步 adj. 预先的", example: "Technological advances in artificial intelligence are fundamentally reshaping the landscape of employment.", exampleCn: "人工智能方面的技术进步正在从根本上重塑就业格局。" },
+  { word: "adverse", phonetic: "/ˈædvɜːrs/", meaning: "adj. 不利的；有害的；相反的", example: "The medication was withdrawn from the market after reports of severe adverse reactions among patients.", exampleCn: "在有报告称患者出现严重不良反应后，该药物已从市场撤回。" },
+  { word: "advocate", phonetic: "/ˈædvəkeɪt/", meaning: "v. 提倡；主张 n. 倡导者", example: "Environmental advocates have long called for stricter regulations on industrial waste disposal.", exampleCn: "环保倡导者长期以来一直呼吁对工业废物处理实施更严格的监管。" },
+  { word: "affair", phonetic: "/əˈfer/", meaning: "n. 事务；事件；私通", example: "International affairs have become increasingly complex in the era of globalization and geopolitical tensions.", exampleCn: "在全球化和地缘政治紧张的时代，国际事务变得日益复杂。" },
+  { word: "affect", phonetic: "/əˈfekt/", meaning: "v. 影响；感动；假装", example: "Socioeconomic factors profoundly affect educational outcomes and future career prospects.", exampleCn: "社会经济因素深刻影响教育成果和未来的职业前景。" },
+  { word: "afford", phonetic: "/əˈfɔːrd/", meaning: "v. 负担得起；提供", example: "Rising housing prices in metropolitan areas have made it difficult for young professionals to afford decent accommodation.", exampleCn: "大都市地区不断上涨的房价使年轻专业人士难以负担体面的住房。" },
+  { word: "aggressive", phonetic: "/əˈɡresɪv/", meaning: "adj. 侵略的；好斗的；有进取心的", example: "An aggressive marketing strategy may yield short-term profits but risks damaging long-term brand reputation.", exampleCn: "激进的营销策略可能产生短期利润，但存在损害长期品牌声誉的风险。" },
+  { word: "alert", phonetic: "/əˈlɜːrt/", meaning: "adj. 警觉的 n. 警报 v. 提醒", example: "Health authorities issued an alert warning citizens of the potential outbreak of infectious diseases.", exampleCn: "卫生部门发出警报，提醒市民注意传染病的潜在暴发。" },
+  { word: "alleviate", phonetic: "/əˈliːvieɪt/", meaning: "v. 减轻；缓解；缓和", example: "Government subsidies have been introduced to alleviate the financial burden on low-income households.", exampleCn: "政府已推出补贴以减轻低收入家庭的财政负担。" },
+  { word: "allocate", phonetic: "/ˈæləkeɪt/", meaning: "v. 分配；拨出", example: "A substantial portion of the national budget has been allocated to scientific research and technological innovation.", exampleCn: "国家预算的很大一部分已拨给科学研究和技术创新。" },
+  { word: "alter", phonetic: "/ˈɔːltər/", meaning: "v. 改变；修改", example: "Climate change has begun to fundamentally alter the patterns of global agricultural production.", exampleCn: "气候变化已开始从根本上改变全球农业生产模式。" },
+  { word: "alternative", phonetic: "/ɔːlˈtɜːrnətɪv/", meaning: "n. 替代品 adj. 可替代的；另类的", example: "Renewable energy sources offer a viable alternative to fossil fuels in the transition toward carbon neutrality.", exampleCn: "可再生能源在向碳中和转型的过程中为化石燃料提供了可行的替代方案。" },
+  { word: "ambiguous", phonetic: "/æmˈbɪɡjuəs/", meaning: "adj. 模糊的；有歧义的", example: "The ambiguous wording of the contract led to prolonged legal disputes between the two parties.", exampleCn: "合同措辞含糊导致双方陷入旷日持久的法律纠纷。" },
+  { word: "ambitious", phonetic: "/æmˈbɪʃəs/", meaning: "adj. 有雄心的；有野心的", example: "The government has set ambitious targets for achieving carbon neutrality by the middle of this century.", exampleCn: "政府已设定了在本世纪中叶实现碳中和的雄心勃勃的目标。" },
+  { word: "amend", phonetic: "/əˈmend/", meaning: "v. 修改；修订；修正", example: "The constitution was amended to guarantee equal rights for all citizens regardless of gender or ethnicity.", exampleCn: "宪法经修订以保障所有公民无论性别或种族都享有平等权利。" },
+  { word: "analyze", phonetic: "/ˈænəlaɪz/", meaning: "v. 分析；解析", example: "Researchers analyzed vast amounts of data to identify the underlying causes of the economic downturn.", exampleCn: "研究人员分析了大量数据以确定经济衰退的根本原因。" },
+  { word: "annual", phonetic: "/ˈænjuəl/", meaning: "adj. 每年的；年度的 n. 年刊", example: "The annual economic growth rate has remained stable despite fluctuations in the global market.", exampleCn: "尽管全球市场波动，年经济增长率仍保持稳定。" },
+  { word: "anticipate", phonetic: "/ænˈtɪsɪpeɪt/", meaning: "v. 预期；期望；预见", example: "Economists anticipate that the global economy will undergo a period of moderate recovery in the coming year.", exampleCn: "经济学家预计全球经济将在来年经历一段温和复苏期。" },
+  { word: "anxiety", phonetic: "/æŋˈzaɪəti/", meaning: "n. 焦虑；忧虑；渴望", example: "The increasing prevalence of anxiety disorders among college students has become a public health concern.", exampleCn: "大学生中焦虑障碍日益普遍已成为一个公共健康问题。" },
+  { word: "apparent", phonetic: "/əˈpærənt/", meaning: "adj. 明显的；表面上的", example: "It became increasingly apparent that the existing infrastructure could no longer support the rapidly growing population.", exampleCn: "越来越明显的是，现有基础设施已无法支撑快速增长的人口。" },
+  { word: "appeal", phonetic: "/əˈpiːl/", meaning: "v./n. 呼吁；吸引；上诉", example: "The charity launched a nationwide appeal to raise funds for children suffering from rare diseases.", exampleCn: "该慈善机构发起了全国范围的呼吁，为患有罕见病的儿童筹集资金。" },
+  { word: "appliance", phonetic: "/əˈplaɪəns/", meaning: "n. 电器；器械；装置", example: "The widespread adoption of smart home appliances has significantly improved energy efficiency in urban households.", exampleCn: "智能家电的广泛采用显著提高了城市家庭的能源效率。" },
+  { word: "apply", phonetic: "/əˈplaɪ/", meaning: "v. 申请；应用；适用", example: "Theoretical knowledge must be applied to practical problem-solving in real-world contexts.", exampleCn: "理论知识必须应用于现实世界中的实际问题解决。" },
+  { word: "appreciate", phonetic: "/əˈpriːʃieɪt/", meaning: "v. 欣赏；感激；升值", example: "To fully appreciate the complexity of cultural heritage preservation, one must understand its historical context.", exampleCn: "要完全理解文化遗产保护的复杂性，必须了解其历史背景。" },
+  { word: "approach", phonetic: "/əˈproʊtʃ/", meaning: "v. 接近 n. 方法；途径", example: "An interdisciplinary approach is often required to address the multifaceted challenges of modern society.", exampleCn: "解决现代社会多方面挑战通常需要跨学科的方法。" },
+  { word: "appropriate", phonetic: "/əˈproʊpriət/", meaning: "adj. 适当的 v. 拨款；挪用", example: "It is essential to take appropriate measures to prevent the further deterioration of the ecological environment.", exampleCn: "采取适当措施防止生态环境进一步恶化至关重要。" },
+  { word: "approve", phonetic: "/əˈpruːv/", meaning: "v. 批准；认可；赞成", example: "The committee unanimously approved the proposal to establish a new research center for renewable energy.", exampleCn: "委员会一致批准了建立新的可再生能源研究中心的提案。" },
+  { word: "arbitrary", phonetic: "/ˈɑːrbɪtreri/", meaning: "adj. 任意的；武断的；专制的", example: "Critics argue that the selection criteria for the scholarship program appear somewhat arbitrary and lack transparency.", exampleCn: "批评者认为奖学金项目的选拔标准显得有些武断且缺乏透明度。" },
+  { word: "arise", phonetic: "/əˈraɪz/", meaning: "v. 出现；产生；起身", example: "New ethical dilemmas inevitably arise as biotechnology continues to advance at an unprecedented pace.", exampleCn: "随着生物技术以前所未有的速度发展，新的伦理困境不可避免地出现。" },
+  { word: "arouse", phonetic: "/əˈraʊz/", meaning: "v. 引起；唤醒；激起", example: "The documentary film aroused widespread public debate about the ethics of genetic engineering.", exampleCn: "这部纪录片引发了公众对基因工程伦理的广泛讨论。" },
+  { word: "artificial", phonetic: "/ˌɑːrtɪˈfɪʃl/", meaning: "adj. 人工的；人造的；虚假的", example: "The development of artificial intelligence has raised profound questions about the future of human employment.", exampleCn: "人工智能的发展引发了关于人类就业未来的深刻问题。" },
+  { word: "assemble", phonetic: "/əˈsembl/", meaning: "v. 集合；组装；聚集", example: "Thousands of citizens assembled in the city center to voice their concerns about environmental pollution.", exampleCn: "数千名市民聚集在市中心表达他们对环境污染的关切。" },
+  { word: "assert", phonetic: "/əˈsɜːrt/", meaning: "v. 断言；主张；坚持", example: "The scholar asserted that cultural diversity is an indispensable driver of social innovation and progress.", exampleCn: "这位学者断言文化多样性是社会创新和进步不可或缺的驱动力。" },
+  { word: "assess", phonetic: "/əˈses/", meaning: "v. 评估；评定；估价", example: "Before implementing any policy, it is critical to assess its potential social and economic consequences.", exampleCn: "在实施任何政策之前，评估其潜在的社会和经济后果至关重要。" },
+  { word: "assign", phonetic: "/əˈsaɪn/", meaning: "v. 分配；指派；指定", example: "The project manager assigned specific responsibilities to each team member to ensure efficient collaboration.", exampleCn: "项目经理将具体职责分配给每个团队成员以确保高效协作。" },
+  { word: "associate", phonetic: "/əˈsoʊʃieɪt/", meaning: "v. 联系；关联 n. 同事；伙伴", example: "Numerous studies have associated excessive screen time with a decline in adolescents' academic performance.", exampleCn: "大量研究已将过度屏幕时间与青少年学业成绩下降联系起来。" },
+  { word: "assume", phonetic: "/əˈsuːm/", meaning: "v. 假设；承担；采取", example: "We cannot simply assume that economic growth will automatically lead to improved social welfare.", exampleCn: "我们不能简单地假设经济增长会自动带来社会福利的改善。" },
+  { word: "assure", phonetic: "/əˈʃʊr/", meaning: "v. 保证；使确信；确保", example: "The authorities have assured the public that strict safety standards will be enforced in food production.", exampleCn: "当局已向公众保证将在食品生产中执行严格的安全标准。" },
+  { word: "atmosphere", phonetic: "/ˈætməsfɪr/", meaning: "n. 大气；气氛；氛围", example: "Creating a positive learning atmosphere is essential for fostering students' creativity and critical thinking.", exampleCn: "创造积极的学习氛围对于培养学生的创造力和批判性思维至关重要。" },
+  { word: "attach", phonetic: "/əˈtætʃ/", meaning: "v. 附上；连接；重视", example: "Great importance should be attached to cultivating students' practical abilities alongside theoretical knowledge.", exampleCn: "在理论知识之外，应高度重视培养学生的实践能力。" },
+  { word: "attain", phonetic: "/əˈteɪn/", meaning: "v. 达到；获得；实现", example: "Few developing countries have managed to attain the level of economic prosperity seen in advanced economies.", exampleCn: "很少有发展中国家能够达到发达经济体所展现的经济繁荣水平。" },
+  { word: "attempt", phonetic: "/əˈtempt/", meaning: "v./n. 尝试；企图；努力", example: "All attempts to negotiate a peaceful resolution to the conflict have so far proven unsuccessful.", exampleCn: "到目前为止，所有通过谈判和平解决冲突的尝试都被证明是不成功的。" },
+  { word: "attend", phonetic: "/əˈtend/", meaning: "v. 参加；出席；注意", example: "Students from underprivileged backgrounds often face financial barriers to attending prestigious universities.", exampleCn: "来自弱势背景的学生在就读名牌大学时往往面临经济障碍。" },
+  { word: "attribute", phonetic: "/əˈtrɪbjuːt/", meaning: "v. 归因于 n. 属性；特质", example: "The company's success can be largely attributed to its sustained investment in research and development.", exampleCn: "该公司的成功在很大程度上可归因于其对研发的持续投入。" },
+  { word: "authentic", phonetic: "/ɔːˈθentɪk/", meaning: "adj. 真实的；可靠的；正宗的", example: "Historians have verified that the newly discovered manuscript is an authentic document from the medieval period.", exampleCn: "历史学家已证实新发现的手稿是中世纪时期的真实文献。" },
+  { word: "authority", phonetic: "/əˈθɔːrəti/", meaning: "n. 权威；当局；权力", example: "Local authorities have implemented a series of measures aimed at reducing traffic congestion in urban areas.", exampleCn: "地方当局已实施一系列措施旨在减少城市地区的交通拥堵。" },
+  { word: "available", phonetic: "/əˈveɪləbl/", meaning: "adj. 可用的；可获得的；空闲的", example: "The widespread availability of online learning resources has democratized access to higher education.", exampleCn: "在线学习资源的广泛可用性使高等教育的获取变得民主化。" },
+  { word: "aware", phonetic: "/əˈwer/", meaning: "adj. 意识到的；知道的", example: "Young consumers are increasingly aware of the environmental impact of their purchasing decisions.", exampleCn: "年轻消费者越来越意识到其购买决策对环境的影响。" },
+  { word: "barrier", phonetic: "/ˈbæriər/", meaning: "n. 障碍；屏障；隔阂", example: "Language barriers continue to hinder effective cross-cultural communication in multinational corporations.", exampleCn: "语言障碍继续阻碍跨国公司中有效的跨文化沟通。" },
+  { word: "battery", phonetic: "/ˈbætəri/", meaning: "n. 电池；一系列；一组", example: "Breakthroughs in battery technology are crucial for accelerating the adoption of electric vehicles worldwide.", exampleCn: "电池技术的突破对于加速电动汽车在全球的普及至关重要。" },
+  { word: "beneficial", phonetic: "/ˌbenɪˈfɪʃl/", meaning: "adj. 有益的；有利的", example: "Regular physical exercise has been proven to be highly beneficial to both mental and physical well-being.", exampleCn: "已证明定期体育锻炼对身心健康都极为有益。" },
+  { word: "benefit", phonetic: "/ˈbenɪfɪt/", meaning: "n. 利益 v. 受益；对...有利", example: "International trade has brought substantial benefits to participating nations through specialization and economies of scale.", exampleCn: "国际贸易通过专业化和规模经济为参与国带来了实质性利益。" },
+  { word: "bias", phonetic: "/ˈbaɪəs/", meaning: "n. 偏见；偏好；偏差", example: "Researchers must remain vigilant against potential bias when designing experiments and interpreting data.", exampleCn: "研究人员在设计实验和解读数据时必须对潜在偏差保持警惕。" },
+  { word: "biodiversity", phonetic: "/ˌbaɪoʊdaɪˈvɜːrsəti/", meaning: "n. 生物多样性", example: "The rapid decline in global biodiversity poses a serious threat to ecosystem stability and human well-being.", exampleCn: "全球生物多样性的快速下降对生态系统稳定性和人类福祉构成严重威胁。" },
+  { word: "boom", phonetic: "/buːm/", meaning: "n./v. 繁荣；激增；迅速发展", example: "The economic boom experienced by several Asian countries has lifted millions out of poverty.", exampleCn: "几个亚洲国家经历的经济繁荣已使数百万人摆脱了贫困。" },
+  { word: "bound", phonetic: "/baʊnd/", meaning: "adj. 必然的；受约束的；前往", example: "Any initiative that neglects environmental sustainability is bound to face resistance from the international community.", exampleCn: "任何忽视环境可持续性的举措必然会面临国际社会的抵制。" },
+  { word: "budget", phonetic: "/ˈbʌdʒɪt/", meaning: "n. 预算 v. 编制预算", example: "The research project was suspended indefinitely after the funding agency slashed its annual budget by nearly half.", exampleCn: "在资助机构将年度预算削减近一半后，该研究项目被无限期暂停。" },
+  { word: "burden", phonetic: "/ˈbɜːrdn/", meaning: "n. 负担；重担 v. 使负重", example: "The rising cost of healthcare has placed an increasingly heavy burden on middle-income families.", exampleCn: "不断上涨的医疗费用给中等收入家庭带来了日益沉重的负担。" },
+  { word: "campaign", phonetic: "/kæmˈpeɪn/", meaning: "n. 运动；战役 v. 参加运动", example: "A nationwide campaign was launched to promote awareness of mental health issues among young people.", exampleCn: "发起了一项全国范围的运动以提高年轻人对心理健康问题的认识。" },
+  { word: "capable", phonetic: "/ˈkeɪpəbl/", meaning: "adj. 有能力的；能干的", example: "Graduates who are capable of critical analysis and independent problem-solving are highly sought after by employers.", exampleCn: "能够进行批判性分析和独立解决问题的毕业生受到雇主的青睐。" },
+  { word: "capacity", phonetic: "/kəˈpæsəti/", meaning: "n. 能力；容量；职位", example: "The university has expanded its research capacity by investing heavily in state-of-the-art laboratory facilities.", exampleCn: "该大学通过大力投资先进的实验室设施扩大了研究能力。" },
+  { word: "carbon", phonetic: "/ˈkɑːrbən/", meaning: "n. 碳；碳元素", example: "Achieving carbon neutrality by mid-century requires coordinated action from governments, businesses, and individuals.", exampleCn: "到本世纪中叶实现碳中和需要政府、企业和个人的协调行动。" },
+  { word: "career", phonetic: "/kəˈrɪr/", meaning: "n. 职业；生涯；事业", example: "Lifelong learning has become a prerequisite for sustaining a successful career in the rapidly evolving job market.", exampleCn: "终身学习已成为在快速发展的就业市场中维持成功职业生涯的先决条件。" },
+  { word: "category", phonetic: "/ˈkætəɡɔːri/", meaning: "n. 类别；种类；范畴", example: "The survey results can be divided into three broad categories reflecting different consumer preferences.", exampleCn: "调查结果可分为三大类别反映不同的消费者偏好。" },
+  { word: "cater", phonetic: "/ˈkeɪtər/", meaning: "v. 迎合；满足需求；提供餐饮", example: "Higher education curricula should be continuously updated to cater to the changing demands of the labor market.", exampleCn: "高等教育课程应不断更新以满足劳动力市场不断变化的需求。" },
+  { word: "cease", phonetic: "/siːs/", meaning: "v. 停止；终止；结束", example: "The factory was ordered to cease operations immediately after failing to meet environmental protection standards.", exampleCn: "该工厂因不符合环保标准被勒令立即停止运营。" },
+  { word: "challenge", phonetic: "/ˈtʃælɪndʒ/", meaning: "n./v. 挑战；质疑", example: "Addressing the challenge of an aging population requires comprehensive reforms in healthcare and social security systems.", exampleCn: "应对人口老龄化的挑战需要对医疗和社会保障体系进行全面改革。" },
+  { word: "characteristic", phonetic: "/ˌkærəktəˈrɪstɪk/", meaning: "n. 特征 adj. 特有的", example: "One defining characteristic of the information age is the exponential growth of data generated on a daily basis.", exampleCn: "信息时代的一个决定性特征是每天生成的数据呈指数级增长。" },
+  { word: "collapse", phonetic: "/kəˈlæps/", meaning: "v./n. 倒塌；崩溃；暴跌", example: "The financial collapse of 2008 served as a stark reminder of the dangers of unregulated market speculation.", exampleCn: "2008年的金融崩溃是对不受监管的市场投机危险的一个严酷提醒。" },
+  { word: "colleague", phonetic: "/ˈkɑːliːɡ/", meaning: "n. 同事；同僚", example: "Effective collaboration among colleagues from diverse academic backgrounds often leads to groundbreaking discoveries.", exampleCn: "来自不同学术背景的同事之间的有效合作往往带来突破性的发现。" },
+  { word: "combat", phonetic: "/ˈkɑːmbæt/", meaning: "v./n. 战斗；对抗；防止", example: "International cooperation is indispensable to combat transnational crimes such as cyber attacks and human trafficking.", exampleCn: "国际合作对于打击网络攻击和人口贩运等跨国犯罪不可或缺。" },
+  { word: "commercial", phonetic: "/kəˈmɜːrʃl/", meaning: "adj. 商业的 n. 商业广告", example: "The commercial application of space technology has opened up new opportunities for private sector investment.", exampleCn: "太空技术的商业应用为私营部门投资开辟了新的机遇。" },
+  { word: "commission", phonetic: "/kəˈmɪʃn/", meaning: "n. 委员会；佣金 v. 委托", example: "An independent commission was established to investigate the causes of the recent food safety incidents.", exampleCn: "成立了一个独立委员会来调查近期食品安全事件的原因。" },
+  { word: "commit", phonetic: "/kəˈmɪt/", meaning: "v. 承诺；犯罪；投入", example: "The government has committed substantial resources to bridging the digital divide between urban and rural areas.", exampleCn: "政府已投入大量资源来弥合城乡之间的数字鸿沟。" },
+  { word: "commodity", phonetic: "/kəˈmɑːdəti/", meaning: "n. 商品；日用品", example: "Fluctuations in global commodity prices have far-reaching implications for both exporting and importing nations.", exampleCn: "全球商品价格的波动对出口国和进口国都有深远影响。" },
+  { word: "compensate", phonetic: "/ˈkɑːmpenseɪt/", meaning: "v. 补偿；赔偿；弥补", example: "Financial incentives alone cannot compensate for the lack of intrinsic motivation in academic pursuits.", exampleCn: "仅靠经济激励无法弥补学术追求中内在动力的缺乏。" },
+  { word: "compete", phonetic: "/kəmˈpiːt/", meaning: "v. 竞争；比赛；对抗", example: "To compete effectively in the global marketplace, companies must continuously innovate and upgrade their technologies.", exampleCn: "为了在全球市场中有效竞争，企业必须不断创新和升级技术。" },
+  { word: "competent", phonetic: "/ˈkɑːmpɪtənt/", meaning: "adj. 有能力的；胜任的", example: "A competent leader should possess not only professional expertise but also strong interpersonal skills.", exampleCn: "一位称职的领导者不仅应具备专业知识，还应具备强大的沟通能力。" },
+  { word: "compile", phonetic: "/kəmˈpaɪl/", meaning: "v. 编译；汇编；编纂", example: "The research team compiled extensive data from over two hundred peer-reviewed studies spanning three decades.", exampleCn: "研究团队汇编了跨越三十年、涵盖两百多项同行评审研究的广泛数据。" },
+  { word: "complex", phonetic: "/kəmˈpleks/", meaning: "adj. 复杂的 n. 综合体", example: "The relationship between economic growth and environmental protection is far more complex than previously assumed.", exampleCn: "经济增长与环境保护之间的关系远比之前假设的要复杂得多。" },
+  { word: "comply", phonetic: "/kəmˈplaɪ/", meaning: "v. 遵守；服从；符合", example: "All imported products must comply with the stringent safety standards established by the regulatory authority.", exampleCn: "所有进口产品必须符合监管机构制定的严格安全标准。" },
+  { word: "component", phonetic: "/kəmˈpoʊnənt/", meaning: "n. 组成部分；部件；成分", example: "Critical thinking is an essential component of a well-rounded education in the twenty-first century.", exampleCn: "批判性思维是二十一世纪全面教育的重要组成部分。" },
+  { word: "comprehensive", phonetic: "/ˌkɑːmprɪˈhensɪv/", meaning: "adj. 全面的；综合的；详尽的", example: "The report offers a comprehensive assessment of the potential risks associated with artificial intelligence.", exampleCn: "该报告对与人工智能相关的潜在风险进行了全面评估。" },
+  { word: "comprise", phonetic: "/kəmˈpraɪz/", meaning: "v. 包含；由...组成；构成", example: "The delegation comprises leading experts in climate science, environmental policy, and sustainable development.", exampleCn: "代表团由气候科学、环境政策和可持续发展领域的顶尖专家组成。" },
+  { word: "compulsory", phonetic: "/kəmˈpʌlsəri/", meaning: "adj. 强制性的；义务的", example: "Compulsory education laws have played a pivotal role in raising literacy rates across the developing world.", exampleCn: "义务教育法在提高发展中地区的识字率方面发挥了关键作用。" },
+  { word: "conceive", phonetic: "/kənˈsiːv/", meaning: "v. 构思；设想；怀孕", example: "It is difficult to conceive of a modern society functioning without the widespread availability of the internet.", exampleCn: "很难想象一个没有互联网广泛普及的现代社会如何运转。" },
+  { word: "concentrate", phonetic: "/ˈkɑːnsntreɪt/", meaning: "v. 集中；专注；浓缩", example: "The government's efforts have been concentrated on revitalizing the manufacturing sector through technological innovation.", exampleCn: "政府的努力一直集中在通过技术创新振兴制造业上。" },
+  { word: "concept", phonetic: "/ˈkɑːnsept/", meaning: "n. 概念；观念；思想", example: "The concept of sustainable development has evolved from a niche academic idea to a global policy priority.", exampleCn: "可持续发展的概念已从一个小众学术理念演变为全球政策优先事项。" },
+  { word: "conclude", phonetic: "/kənˈkluːd/", meaning: "v. 得出结论；结束；终结", example: "After years of extensive research, scientists concluded that early childhood education has lifelong cognitive benefits.", exampleCn: "经过多年广泛研究，科学家得出结论认为早期儿童教育具有终身的认知益处。" },
+  { word: "conduct", phonetic: "/kənˈdʌkt/", meaning: "v. 进行；实施；指挥 n. 行为", example: "The university is conducting a large-scale longitudinal study on the impact of digital media on adolescent development.", exampleCn: "该大学正在对数字媒体对青少年发展的影响进行大规模纵向研究。" },
+  { word: "conference", phonetic: "/ˈkɑːnfərəns/", meaning: "n. 会议；讨论会；协商会", example: "The international conference brought together scholars from over thirty countries to discuss pressing environmental issues.", exampleCn: "国际会议汇集了来自三十多个国家的学者讨论紧迫的环境问题。" },
+  { word: "confident", phonetic: "/ˈkɑːnfɪdənt/", meaning: "adj. 自信的；确信的；有信心的", example: "The research team remains confident that a breakthrough in battery technology will be achieved within the next decade.", exampleCn: "研究团队仍然相信电池技术的突破将在未来十年内实现。" },
+  { word: "confine", phonetic: "/kənˈfaɪn/", meaning: "v. 限制；局限于；监禁", example: "Academic exploration should not be confined within the boundaries of a single discipline or methodology.", exampleCn: "学术探索不应局限于单一学科或方法论的边界内。" },
+  { word: "confirm", phonetic: "/kənˈfɜːrm/", meaning: "v. 确认；证实；批准", example: "Further investigation confirmed that the structural defects were responsible for the bridge's catastrophic failure.", exampleCn: "进一步调查证实结构缺陷是导致桥梁灾难性倒塌的原因。" },
+  { word: "conflict", phonetic: "/ˈkɑːnflɪkt/", meaning: "n./v. 冲突；矛盾；抵触", example: "There is often an inherent conflict between short-term economic interests and long-term environmental sustainability.", exampleCn: "短期经济利益与长期环境可持续性之间往往存在固有的冲突。" },
+  { word: "confront", phonetic: "/kənˈfrʌnt/", meaning: "v. 面对；遭遇；对抗", example: "Humanity must confront the existential threat posed by climate change with unprecedented urgency and determination.", exampleCn: "人类必须以空前的紧迫感和决心面对气候变化带来的生存威胁。" },
+  { word: "conscious", phonetic: "/ˈkɑːnʃəs/", meaning: "adj. 有意识的；清醒的；故意的", example: "An environmentally conscious lifestyle has gradually shifted from a fringe movement to a mainstream social trend.", exampleCn: "环保的生活方式已逐渐从边缘运动转变为主流社会趋势。" },
+  { word: "consequence", phonetic: "/ˈkɑːnsɪkwens/", meaning: "n. 后果；结果；重要性", example: "The unintended consequences of rapid technological advancement deserve careful examination and thoughtful regulation.", exampleCn: "技术快速发展的意外后果值得仔细审视和深思熟虑的监管。" },
+  { word: "conservative", phonetic: "/kənˈsɜːrvətɪv/", meaning: "adj. 保守的；传统的；谨慎的", example: "A conservative estimate suggests that over one million species face extinction due to habitat loss and climate change.", exampleCn: "据保守估计超过一百万种物种因栖息地丧失和气候变化面临灭绝。" },
+  { word: "conserve", phonetic: "/kənˈsɜːrv/", meaning: "v. 节约；保存；保护", example: "Effective measures must be taken to conserve biodiversity hotspots that are under increasing anthropogenic pressure.", exampleCn: "必须采取有效措施保护面临日益增大的人类活动压力的生物多样性热点地区。" },
+  { word: "considerable", phonetic: "/kənˈsɪdərəbl/", meaning: "adj. 相当大的；值得考虑的", example: "There is considerable evidence suggesting that early intervention programs yield substantial long-term social benefits.", exampleCn: "有相当多的证据表明早期干预项目产生了显著的社会效益。" },
+  { word: "consist", phonetic: "/kənˈsɪst/", meaning: "v. 由...组成；在于；一致", example: "The research team consists of experts from a wide range of disciplines including biology, chemistry, and data science.", exampleCn: "研究团队由来自生物学、化学、数据科学等广泛学科的专家组成。" },
+  { word: "consistent", phonetic: "/kənˈsɪstənt/", meaning: "adj. 一致的；始终如一的；持续的", example: "The findings of this study are consistent with previous research on the correlation between exercise and mental health.", exampleCn: "这项研究的发现与先前关于运动与心理健康相关性的研究一致。" },
+  { word: "constitute", phonetic: "/ˈkɑːnstɪtuːt/", meaning: "v. 构成；组成；被视为", example: "Small and medium-sized enterprises constitute the backbone of the national economy in terms of employment and innovation.", exampleCn: "中小企业在就业和创新方面构成了国民经济的支柱。" },
+  { word: "constrain", phonetic: "/kənˈstreɪn/", meaning: "v. 限制；约束；强迫", example: "The development of renewable energy has been constrained by technological limitations and insufficient infrastructure investment.", exampleCn: "可再生能源的发展受到技术限制和基础设施投资不足的制约。" },
+  { word: "construct", phonetic: "/kənˈstrʌkt/", meaning: "v. 建造；构建；创建", example: "It requires considerable intellectual rigor to construct a coherent theoretical framework from diverse empirical observations.", exampleCn: "从多样的经验观察中构建一个连贯的理论框架需要相当的智力严谨性。" },
+  { word: "consult", phonetic: "/kənˈsʌlt/", meaning: "v. 咨询；查阅；商量", example: "Policy makers should consult a broad range of stakeholders before implementing major educational reforms.", exampleCn: "决策者在实施重大教育改革前应咨询广泛的相关方。" },
+  { word: "consume", phonetic: "/kənˈsuːm/", meaning: "v. 消费；消耗；吃光", example: "Data centers consume vast amounts of electricity, raising concerns about the environmental footprint of the digital economy.", exampleCn: "数据中心消耗大量电力，引发了人们对数字经济环境足迹的担忧。" },
+  { word: "contact", phonetic: "/ˈkɑːntækt/", meaning: "n./v. 联系；接触；联络", example: "Prolonged contact with pollutants in the workplace can lead to severe chronic respiratory diseases.", exampleCn: "在工作场所长期接触污染物可能导致严重的慢性呼吸系统疾病。" },
+  { word: "contaminate", phonetic: "/kənˈtæmɪneɪt/", meaning: "v. 污染；弄脏；毒害", example: "Industrial discharge has contaminated the local water supply, posing a direct threat to the health of nearby communities.", exampleCn: "工业排放污染了当地供水系统，对附近社区居民的健康构成直接威胁。" },
+  { word: "contemporary", phonetic: "/kənˈtempəreri/", meaning: "adj. 当代的；同时代的 n. 同代人", example: "Contemporary architectural design increasingly emphasizes the integration of green spaces and energy-efficient technologies.", exampleCn: "当代建筑设计越来越强调绿色空间与节能技术的融合。" },
+  { word: "context", phonetic: "/ˈkɑːntekst/", meaning: "n. 上下文；背景；环境", example: "Historical context is essential for understanding the complex dynamics of contemporary international relations.", exampleCn: "历史背景对于理解当代国际关系的复杂动态至关重要。" },
+  { word: "contract", phonetic: "/ˈkɑːntrækt/", meaning: "n. 合同 v. 收缩；感染", example: "The construction company was penalized for breaching the terms of the contract regarding environmental safeguards.", exampleCn: "建筑公司因违反合同中关于环境保护的条款而受到处罚。" },
+  { word: "contradict", phonetic: "/ˌkɑːntrəˈdɪkt/", meaning: "v. 矛盾；反驳；与...抵触", example: "The latest experimental results appear to contradict the long-established theory, prompting calls for further investigation.", exampleCn: "最新的实验结果似乎与长期确立的理论相矛盾，促使人们呼吁进一步调查。" },
+  { word: "contrary", phonetic: "/ˈkɑːntreri/", meaning: "adj. 相反的；对立的 n. 反面", example: "Contrary to widespread expectations, the introduction of automation technologies led to a net increase in employment.", exampleCn: "与普遍预期相反，自动化技术的引入导致了就业的净增长。" },
+  { word: "contrast", phonetic: "/ˈkɑːntræst/", meaning: "n./v. 对比；对照；差异", example: "The stark contrast between urban prosperity and rural poverty remains a pressing challenge for many developing nations.", exampleCn: "城市繁荣与农村贫困之间的鲜明对比仍然是许多发展中国家面临的紧迫挑战。" },
+  { word: "contribute", phonetic: "/kənˈtrɪbjuːt/", meaning: "v. 贡献；捐赠；投稿", example: "Multiple factors have contributed to the sharp decline in global biodiversity over the past half century.", exampleCn: "多种因素共同导致了过去半个世纪全球生物多样性的急剧下降。" },
+  { word: "controversial", phonetic: "/ˌkɑːntrəˈvɜːrʃl/", meaning: "adj. 有争议的；引起争论的", example: "The use of gene-editing technology in human embryos remains highly controversial from an ethical standpoint.", exampleCn: "从伦理角度来看，在人类胚胎中使用基因编辑技术仍然极具争议。" },
+  { word: "convenient", phonetic: "/kənˈviːniənt/", meaning: "adj. 方便的；便利的；近便的", example: "While online shopping offers a convenient alternative to traditional retail, it also raises concerns about data privacy.", exampleCn: "虽然网上购物为传统零售提供了便利的替代方案，但也引发了对数据隐私的担忧。" },
+  { word: "conventional", phonetic: "/kənˈvenʃənl/", meaning: "adj. 传统的；常规的；守旧的", example: "Conventional farming methods are increasingly being replaced by precision agriculture enabled by satellite and sensor technology.", exampleCn: "传统耕作方法正日益被卫星和传感器技术支持的精准农业所取代。" },
+  { word: "convert", phonetic: "/kənˈvɜːrt/", meaning: "v. 转换；转变；改变信仰", example: "The facility converts municipal solid waste into electricity through an advanced incineration and filtration process.", exampleCn: "该设施通过先进的焚烧和过滤工艺将城市固体废物转化为电力。" },
+  { word: "convey", phonetic: "/kənˈveɪ/", meaning: "v. 传达；表达；运输", example: "Visual media often convey complex social issues more effectively than lengthy written reports.", exampleCn: "视觉媒体往往比冗长的书面报告更有效地传达复杂的社会问题。" },
+  { word: "convince", phonetic: "/kənˈvɪns/", meaning: "v. 说服；使信服；使确信", example: "The accumulating scientific evidence has convinced the international community of the urgency of climate action.", exampleCn: "不断积累的科学证据使国际社会确信气候行动的紧迫性。" },
+  { word: "cooperate", phonetic: "/koʊˈɑːpəreɪt/", meaning: "v. 合作；协作；配合", example: "Nations must cooperate across political and cultural boundaries to effectively address global environmental challenges.", exampleCn: "各国必须跨越政治和文化界限合作以有效应对全球环境挑战。" },
+  { word: "coordinate", phonetic: "/koʊˈɔːrdɪneɪt/", meaning: "v. 协调；配合；搭配", example: "The disaster relief efforts were coordinated by a joint task force comprising multiple government agencies and NGOs.", exampleCn: "救灾工作由多部门和非政府组织组成的联合工作组协调进行。" },
+  { word: "corporate", phonetic: "/ˈkɔːrpərət/", meaning: "adj. 公司的；企业的；法人的", example: "Corporate social responsibility has evolved from a peripheral concern to a central component of business strategy.", exampleCn: "企业社会责任已从边缘关注演变为商业战略的核心组成部分。" },
+  { word: "correspond", phonetic: "/ˌkɔːrəˈspɑːnd/", meaning: "v. 对应；符合；通信", example: "The distribution of renewable energy resources does not always correspond with regions of highest energy demand.", exampleCn: "可再生能源的分布并不总是与能源需求最高的地区相对应。" },
+  { word: "corrupt", phonetic: "/kəˈrʌpt/", meaning: "adj. 腐败的 v. 使腐化", example: "Transparency and accountability mechanisms are essential to prevent corrupt practices in public procurement.", exampleCn: "透明和问责机制对于防止公共采购中的腐败行为至关重要。" },
+  { word: "counsel", phonetic: "/ˈkaʊnsl/", meaning: "n. 忠告；律师 v. 建议；辅导", example: "Professional psychological counseling services should be made accessible to all students on university campuses.", exampleCn: "应向大学校园内所有学生提供专业的心理咨询服务。" },
+  { word: "crucial", phonetic: "/ˈkruːʃl/", meaning: "adj. 关键的；至关重要的", example: "Public awareness campaigns play a crucial role in promoting healthy lifestyles and preventing chronic diseases.", exampleCn: "公众意识宣传活动在促进健康生活方式和预防慢性病方面发挥着关键作用。" },
+  { word: "cultivate", phonetic: "/ˈkʌltɪveɪt/", meaning: "v. 培养；耕种；建立", example: "Universities should strive to cultivate not only academic excellence but also a strong sense of social responsibility.", exampleCn: "大学应努力不仅培养学术卓越，还要培养强烈的社会责任感。" },
+  { word: "curb", phonetic: "/kɜːrb/", meaning: "v./n. 控制；抑制；限制", example: "A carbon tax has been proposed as an effective economic instrument to curb greenhouse gas emissions.", exampleCn: "碳税被提议作为遏制温室气体排放的有效经济工具。" },
+  { word: "curious", phonetic: "/ˈkjʊriəs/", meaning: "adj. 好奇的；奇特的；求知欲强的", example: "The most groundbreaking scientific discoveries often originate from researchers who remain genuinely curious about the natural world.", exampleCn: "最具突破性的科学发现往往源于对自然界保持真正好奇心的研究人员。" },
+  { word: "currency", phonetic: "/ˈkɜːrənsi/", meaning: "n. 货币；通货；流通", example: "The volatility of digital currencies has prompted central banks worldwide to explore the issuance of official digital currencies.", exampleCn: "数字货币的波动性促使世界各国央行探索发行官方数字货币。" },
+  { word: "decay", phonetic: "/dɪˈkeɪ/", meaning: "v./n. 腐烂；衰退；腐朽", example: "Without regular maintenance, urban infrastructure will inevitably fall into a state of decay and disrepair.", exampleCn: "没有定期维护，城市基础设施将不可避免地陷入腐朽失修的状态。" },
+  { word: "deceive", phonetic: "/dɪˈsiːv/", meaning: "v. 欺骗；蒙蔽；误导", example: "Consumers were deceived by false advertising claims about the product's environmental benefits.", exampleCn: "消费者被关于产品环境效益的虚假广告宣称所欺骗。" },
+  { word: "decline", phonetic: "/dɪˈklaɪn/", meaning: "v./n. 下降；衰退；谢绝", example: "The steady decline in manufacturing employment has been attributed to automation and global supply chain restructuring.", exampleCn: "制造业就业的持续下降被归因于自动化和全球供应链重��。" },
+  { word: "dedicate", phonetic: "/ˈdedɪkeɪt/", meaning: "v. 致力于；奉献；题献", example: "She has dedicated her entire academic career to investigating the neurological basis of language acquisition.", exampleCn: "她将自己整个学术生涯奉献给了研究语言习得的神经学基础。" },
+  { word: "deficiency", phonetic: "/dɪˈfɪʃnsi/", meaning: "n. 缺乏；不足；缺陷", example: "Iron deficiency remains one of the most prevalent nutritional disorders affecting children in developing countries.", exampleCn: "铁缺乏症仍然是影响发展中国家儿童的最普遍的营��障碍之一。" },
+  { word: "define", phonetic: "/dɪˈfaɪn/", meaning: "v. 定义；界定；明确", example: "How we define success fundamentally shapes our educational systems and career aspirations.", exampleCn: "我们如何定义成功从根本上塑造了我们的教育体系和职业抱负。" },
+  { word: "defy", phonetic: "/dɪˈfaɪ/", meaning: "v. 违抗；反抗；挑战", example: "The rapid recovery of certain ecosystems after conservation efforts seems to defy earlier pessimistic predictions.", exampleCn: "某些生态系统在保护工作后的快速恢复似乎与早期悲观的预测相矛盾。" },
+  { word: "deliberate", phonetic: "/dɪˈlɪbərət/", meaning: "adj. 故意的；深思熟虑的 v. 仔细考虑", example: "The committee deliberated for several weeks before reaching a consensus on the controversial policy proposal.", exampleCn: "委员会经过数周审议才就有争议的政策提案达成共识。" },
+  { word: "delicate", phonetic: "/ˈdelɪkət/", meaning: "adj. 精致的；微妙的；易碎的", example: "Negotiating a trade agreement requires striking a delicate balance between competing national interests.", exampleCn: "谈判贸易协定需要在相互竞争的国家利益之间找到微妙的平衡。" },
+  { word: "deliver", phonetic: "/dɪˈlɪvər/", meaning: "v. 递送；发表；履行", example: "The government must deliver on its promise to provide affordable housing for low-income urban residents.", exampleCn: "政府必须履行为城市低收入居民提供经济适用住房的承诺。" },
+  { word: "demonstrate", phonetic: "/ˈdemənstreɪt/", meaning: "v. 演示；证明；示威", example: "The clinical trial convincingly demonstrated the efficacy of the new vaccine in preventing severe infections.", exampleCn: "临床试验令人信服地证明了新疫苗在预防严重感染方面的功效。" },
+  { word: "dense", phonetic: "/dens/", meaning: "adj. 密集的；浓厚的；愚钝的", example: "Densely populated urban areas face unique challenges in implementing effective social distancing measures.", exampleCn: "人口密集的城市地区在实施有效的社交距离措施方面面临独特挑战。" },
+  { word: "deny", phonetic: "/dɪˈnaɪ/", meaning: "v. 否认；拒绝承认；拒绝给予", example: "No one should be denied access to quality healthcare on the basis of their socioeconomic status.", exampleCn: "任何人都不应因其社会经济地位而被剥夺获得优质医疗的机会。" },
+  { word: "depict", phonetic: "/dɪˈpɪkt/", meaning: "v. 描绘；描述；刻画", example: "The novel vividly depicts the struggles of rural migrants adapting to life in rapidly industrializing cities.", exampleCn: "这部小说生动描绘了农民工适应快速工业化城市生活的挣扎。" },
+  { word: "deposit", phonetic: "/dɪˈpɑːzɪt/", meaning: "v. 存放；沉积 n. 存款；押金", example: "The region is home to substantial deposits of rare earth minerals essential for manufacturing electronic devices.", exampleCn: "该地区蕴藏着对电子设备制造至关重要的丰富稀土矿藏。" },
+  { word: "derive", phonetic: "/dɪˈraɪv/", meaning: "v. 源自；获得；推导出", example: "A significant proportion of modern medicines derive from compounds originally discovered in plants and microorganisms.", exampleCn: "现代药物中有很大一部分源自最初在植物和微生物中发现的化合物。" },
+  { word: "deserve", phonetic: "/dɪˈzɜːrv/", meaning: "v. 值得；应得；应受", example: "The contributions of frontline healthcare workers deserve greater recognition and more substantial support.", exampleCn: "一线医护人员的贡献值得更多的认可和更实质性的支持。" },
+  { word: "desperate", phonetic: "/ˈdespərət/", meaning: "adj. 绝望的；不顾一切的；极度渴望的", example: "Many small island nations are in desperate need of international assistance to cope with rising sea levels.", exampleCn: "许多小岛国迫切需要国际援助来应对海平面上升。" },
+  { word: "destination", phonetic: "/ˌdestɪˈneɪʃn/", meaning: "n. 目的地；终点；目标", example: "The city has emerged as a premier destination for international students seeking high-quality higher education.", exampleCn: "该城市已成为寻求高质量高等教育的国际学生的首选目的地。" },
+  { word: "detect", phonetic: "/dɪˈtekt/", meaning: "v. 发现；察觉；探测", example: "Advanced screening technologies can now detect certain types of cancer at much earlier stages than was previously possible.", exampleCn: "先进的筛查技术现在可以在比以前更早的阶段检测到某些类型的癌症。" },
+  { word: "deteriorate", phonetic: "/dɪˈtɪriəreɪt/", meaning: "v. 恶化；变坏；退化", example: "The condition of the aging transportation infrastructure has continued to deteriorate due to chronic underinvestment.", exampleCn: "由于长期投资不足，老化的交通基础设施状况持续恶化。" },
+  { word: "device", phonetic: "/dɪˈvaɪs/", meaning: "n. 设备；装置；仪器", example: "Portable medical devices have revolutionized healthcare delivery in remote and underserved communities.", exampleCn: "便携式医疗设备彻底改变了偏远和欠服务社区的医疗保健提供方式。" },
+  { word: "devote", phonetic: "/dɪˈvoʊt/", meaning: "v. 致力于；奉献；专心于", example: "A growing number of researchers are devoting their efforts to developing sustainable alternatives to petroleum-based plastics.", exampleCn: "越来��多的研究人员正致力于开发石油基塑料的可持续替代品。" },
+  { word: "dilemma", phonetic: "/dɪˈlemə/", meaning: "n. 困境；进退两难；两难选择", example: "Policy makers face a profound dilemma between promoting economic growth and preserving environmental integrity.", exampleCn: "决策者在促进经济增长和维护环境完整性之间面临着深层的两难困境。" },
+  { word: "diminish", phonetic: "/dɪˈmɪnɪʃ/", meaning: "v. 减少；缩小；减弱", example: "The importance of traditional manufacturing has gradually diminished as the economy shifts toward knowledge-intensive industries.", exampleCn: "随着经济向知识密集型产业转变，传统制造业的重要性已逐渐减弱。" },
+  { word: "discipline", phonetic: "/ˈdɪsəplɪn/", meaning: "n. 纪律；学科 v. 训练；惩罚", example: "Academic integrity is a fundamental discipline that every scholar must uphold throughout their research career.", exampleCn: "学术诚信是每个学者在整个研究生涯中都必须遵守的基本准则。" },
+  { word: "discriminate", phonetic: "/dɪˈskrɪmɪneɪt/", meaning: "v. 歧视；区分；辨别", example: "Legislation has been enacted to prohibit employers from discriminating against job applicants on the basis of age or gender.", exampleCn: "已颁布法律禁止雇主基于年龄或性别歧视求职者。" },
+  { word: "dismiss", phonetic: "/dɪsˈmɪs/", meaning: "v. 解雇；不予考虑；驳回", example: "The proposal was dismissed by the committee as being financially unfeasible under current economic conditions.", exampleCn: "委员会以在当前经济条件下财务上不可行为由驳回了该提案。" },
+  { word: "display", phonetic: "/dɪˈspleɪ/", meaning: "v./n. 展示；显示；陈列", example: "The exhibition displays a remarkable collection of artifacts illustrating the evolution of ancient Chinese civilization.", exampleCn: "展览展示了说明古代中国文明演变的非凡文物收藏。" },
+  { word: "dispose", phonetic: "/dɪˈspoʊz/", meaning: "v. 处理；处置；安排", example: "Improperly disposed electronic waste poses severe environmental and health risks to communities near recycling sites.", exampleCn: "处理不当的电子废物对回收场所附近的社区构成严重的环境和健康风险。" },
+  { word: "dispute", phonetic: "/dɪˈspjuːt/", meaning: "n./v. 争议；争论；纠纷", example: "The territorial dispute between the two nations has been a persistent source of regional instability for decades.", exampleCn: "两国之间的领土争端数十年来一直是地区不稳定的持续根源。" },
+  { word: "distinct", phonetic: "/dɪˈstɪŋkt/", meaning: "adj. 明显的；独特的；截然不同的", example: "Each cultural heritage site possesses distinct historical and aesthetic value that merits careful preservation.", exampleCn: "每个文化遗产地都具有独特的历史和美学价值值得精心保护。" },
+  { word: "distinguish", phonetic: "/dɪˈstɪŋɡwɪʃ/", meaning: "v. 区分；辨别；使...与众不同", example: "The ability to distinguish reliable information from misinformation has become a essential skill in the digital age.", exampleCn: "区分可靠信息与错误信息的能力已成为数字时代的一项基本技能。" },
+  { word: "distribute", phonetic: "/dɪˈstrɪbjuːt/", meaning: "v. 分配；分发；分布", example: "The government distributed emergency relief supplies to communities severely affected by the unprecedented flooding.", exampleCn: "政府向受前所未有洪水严重影响的社区分发了紧急救援物资。" },
+  { word: "diverse", phonetic: "/daɪˈvɜːrs/", meaning: "adj. 多样的；不同的；多元的", example: "A culturally diverse workforce has been shown to foster greater creativity and innovation within organizations.", exampleCn: "已证明文化多元的员工队伍能在组织内促进更大的创造力和创新。" },
+  { word: "domestic", phonetic: "/dəˈmestɪk/", meaning: "adj. 国内的；家庭的；驯养的", example: "The government has implemented policies to stimulate domestic consumption as a driver of economic growth.", exampleCn: "政府已实施政策刺激国内消费作为经济增长的驱动力。" },
+  { word: "dominant", phonetic: "/ˈdɑːmɪnənt/", meaning: "adj. 主导的；支配的；占优势的", example: "Renewable energy is projected to become the dominant source of electricity generation within the next two decades.", exampleCn: "预计可再生能源将在未来二十年内成为发电的主导来源。" },
+  { word: "donate", phonetic: "/ˈdoʊneɪt/", meaning: "v. 捐赠；捐献", example: "The philanthropist donated a substantial portion of his wealth to fund medical research in underfunded areas.", exampleCn: "这位慈善家捐赠了其财富的很大一部分资助资金不足领域的医学研究。" },
+  { word: "draft", phonetic: "/dræft/", meaning: "n. 草稿；汇票 v. 起草", example: "A preliminary draft of the environmental protection bill was circulated among stakeholders for comments and suggestions.", exampleCn: "环境保护法案的初稿在利益相关者中传阅征求意见和建议。" },
+  { word: "dramatic", phonetic: "/drəˈmætɪk/", meaning: "adj. 戏剧性的；巨大的；引人注目的", example: "The introduction of mobile payment systems has brought about dramatic changes in consumer behavior across the country.", exampleCn: "移动支付系统的引入已在全国范围内带来了消费者行为的巨大变化。" },
+  { word: "drastic", phonetic: "/ˈdræstɪk/", meaning: "adj. 激烈的；猛烈的；极端的", example: "Without drastic reductions in greenhouse gas emissions, the consequences of climate change will become irreversible.", exampleCn: "不大幅减少温室气体排放，气候变化的后果将变得不可逆转。" },
+  { word: "durable", phonetic: "/ˈdʊrəbl/", meaning: "adj. 耐用的；持久的", example: "Achieving durable peace in conflict-affected regions requires addressing the underlying socioeconomic grievances.", exampleCn: "在受冲突影响地区实现持久和平需要解决根本的社会经济不满。" },
+  { word: "dynamic", phonetic: "/daɪˈnæmɪk/", meaning: "adj. 动态的；充满活力的；不断变化的", example: "The dynamic nature of the digital economy demands continuous adaptation from both businesses and regulatory frameworks.", exampleCn: "数字经济的动态特性要求企业和监管框架持续适应。" },
+  { word: "elaborate", phonetic: "/ɪˈlæbərət/", meaning: "adj. 精心制作的 v. 详细说明", example: "The professor asked the doctoral candidate to elaborate on the methodological approach employed in the dissertation.", exampleCn: "教授要求博士候选人在论文中详细阐述所采用的方法论。" },
+  { word: "eliminate", phonetic: "/ɪˈlɪmɪneɪt/", meaning: "v. 消除；根除；淘汰", example: "International organizations have launched ambitious programs aimed at eliminating extreme poverty worldwide by 2030.", exampleCn: "国际组织已启动旨在到2030年在全球消除极端贫困的雄心勃勃的计划。" },
+  { word: "embrace", phonetic: "/ɪmˈbreɪs/", meaning: "v. 拥抱；欣然接受；包含", example: "Traditional industries must embrace digital transformation if they wish to remain competitive in the modern economy.", exampleCn: "传统产业如果想要在现代经济中保持竞争力，就必须拥抱数字化转型。" },
+  { word: "emerge", phonetic: "/iˈmɜːrdʒ/", meaning: "v. 出现；浮现；兴起", example: "New economic powers have emerged on the global stage, reshaping the traditional international order.", exampleCn: "新的经济强国已在全球舞台上崛起重塑了传统国际秩序。" },
+  { word: "emission", phonetic: "/iˈmɪʃn/", meaning: "n. 排放；散发；排放物", example: "The transportation sector accounts for approximately one quarter of total global greenhouse gas emissions.", exampleCn: "交通运输部门约占全球温室气体总排放量的四分之一。" },
+  { word: "emphasis", phonetic: "/ˈemfəsɪs/", meaning: "n. 强调；重点；重视", example: "The new curriculum places a strong emphasis on developing students' critical thinking and problem-solving abilities.", exampleCn: "新课程非常重视培养学生的批判性思维和问题解决能力。" },
+  { word: "employ", phonetic: "/ɪmˈplɔɪ/", meaning: "v. 雇用；使用；运用", example: "The manufacturing sector currently employs a significantly smaller proportion of the workforce than it did three decades ago.", exampleCn: "制造业目前雇用的劳动力比例比三十年前大幅减少。" },
+  { word: "enable", phonetic: "/ɪˈneɪbl/", meaning: "v. 使能够；使成为可能；启用", example: "Advances in satellite technology have enabled scientists to monitor deforestation patterns in real time.", exampleCn: "卫星技术的进步使科学家能够实时监测森林砍伐模式。" },
+  { word: "encounter", phonetic: "/ɪnˈkaʊntər/", meaning: "v./n. 遇到；遭遇；邂逅", example: "International students often encounter cultural and linguistic challenges when adapting to a new academic environment.", exampleCn: "国际学生在适应新的学术环境时经常遇到文化和语言上的挑战。" },
+  { word: "encourage", phonetic: "/ɪnˈkɜːrɪdʒ/", meaning: "v. 鼓励；支持；促进", example: "Government subsidies have been introduced to encourage private sector investment in renewable energy infrastructure.", exampleCn: "政府已推出补贴鼓励私营部门投资可再生能源基础设施。" },
+  { word: "engage", phonetic: "/ɪnˈɡeɪdʒ/", meaning: "v. 参与；吸引；从事", example: "Students who actively engage in extracurricular activities tend to develop stronger interpersonal skills.", exampleCn: "积极参加课外活动的学生往往能培养出更强的沟通能力。" },
+  { word: "enhance", phonetic: "/ɪnˈhæns/", meaning: "v. 增强；提高；改善", example: "Bilingual education has been shown to enhance cognitive flexibility and metalinguistic awareness in children.", exampleCn: "已证明双语教育能增强儿童的认知灵活性和元语言意识。" },
+  { word: "enormous", phonetic: "/ɪˈnɔːrməs/", meaning: "adj. 巨大的；庞大的", example: "The transition to a low-carbon economy will require enormous investment in green technologies and infrastructure.", exampleCn: "向低碳经济转型将需要绿色技术和基础设施方面的巨额投资。" },
+  { word: "ensure", phonetic: "/ɪnˈʃʊr/", meaning: "v. 确保；保证；担保", example: "Stringent quality control measures are implemented to ensure the safety and efficacy of pharmaceutical products.", exampleCn: "实施严格的质量控制措施以确保药品的安全性和有效性。" },
+  { word: "enterprise", phonetic: "/ˈentərpraɪz/", meaning: "n. 企业；事业；进取心", example: "Small and medium enterprises are widely regarded as the primary engine of job creation and economic dynamism.", exampleCn: "中小企业被广泛视为创造就业和经济活力的主要引擎。" },
+  { word: "enthusiasm", phonetic: "/ɪnˈθuːziæzəm/", meaning: "n. 热情；热忱；热衷", example: "The younger generation has demonstrated remarkable enthusiasm for environmental activism and sustainable living.", exampleCn: "年轻一代对环保行动主义和可持续生活表现出了非凡的热情。" },
+  { word: "environment", phonetic: "/ɪnˈvaɪrənmənt/", meaning: "n. 环境；周围；自然", example: "Creating a supportive work environment is essential for maximizing employee productivity and wellbeing.", exampleCn: "创造支持性的工作环境对于最大化员工生产力和福祉至关重要。" },
+  { word: "equip", phonetic: "/ɪˈkwɪp/", meaning: "v. 装备；配备；使有准备", example: "Higher education should equip students with the intellectual tools necessary for lifelong learning and adaptation.", exampleCn: "高等教育应为学生提供终身学习和适应所需的智力工具。" },
+  { word: "equivalent", phonetic: "/ɪˈkwɪvələnt/", meaning: "adj. 等价的 n. 等价物", example: "The energy consumed by the global data center industry is roughly equivalent to the total electricity consumption of some medium-sized nations.", exampleCn: "全球数据中心行业消耗的能源与某些中等国家的总用电量大致相当。" },
+  { word: "essential", phonetic: "/ɪˈsenʃl/", meaning: "adj. 必要的；本质的；基本的", example: "Clean water and adequate sanitation are essential prerequisites for public health and human dignity.", exampleCn: "清洁水和充足的卫生设施是公共卫生和人类尊严的基本先决条件。" },
+  { word: "establish", phonetic: "/ɪˈstæblɪʃ/", meaning: "v. 建立；设立；确立", example: "The research institute was established with the explicit mission of promoting interdisciplinary collaboration in frontier sciences.", exampleCn: "该研究所的建立有着促进前沿科学跨学科合作的明确使命。" },
+  { word: "evaluate", phonetic: "/ɪˈvæljueɪt/", meaning: "v. 评估；评价；估值", example: "It is necessary to periodically evaluate the effectiveness of educational policies and make adjustments accordingly.", exampleCn: "有必要定期评估教育政策的有效性并相应作出调整。" },
+  { word: "evidence", phonetic: "/ˈevɪdəns/", meaning: "n. 证据；迹象；证明", example: "Mounting scientific evidence indicates that biodiversity loss could have catastrophic consequences for global food security.", exampleCn: "越来越多的科学证据表明生物多样性丧失可能对全球粮食安全造成灾难性后果。" },
+  { word: "evolve", phonetic: "/iˈvɑːlv/", meaning: "v. 进化；演变；发展", example: "The concept of corporate governance has evolved significantly in response to growing demands for transparency and accountability.", exampleCn: "公司治理的概念已随着对透明度和问责制日益增长的需求而显著演变。" },
+  { word: "exaggerate", phonetic: "/ɪɡˈzædʒəreɪt/", meaning: "v. 夸大；夸张", example: "Media reports about the economic impact of the policy reform should not be exaggerated, as both opportunities and challenges coexist.", exampleCn: "关于政策改革对经济影响的媒体报道不应夸大，因为机遇与挑战并存。" },
+  { word: "exceed", phonetic: "/ɪkˈsiːd/", meaning: "v. 超过；超越；超出", example: "The number of mobile internet users has now exceeded the total population of many developed countries combined.", exampleCn: "移动互联网用户数量现已超过许多发达国家人口总和。" },
+  { word: "excessive", phonetic: "/ɪkˈsesɪv/", meaning: "adj. 过度的；过多的；极端的", example: "Excessive reliance on standardized testing has been criticized for narrowing the scope of education and stifling creativity.", exampleCn: "过度依赖标准化考试被批评为缩小了教育范围并扼杀了创造力。" },
+  { word: "exclude", phonetic: "/ɪkˈskluːd/", meaning: "v. 排除；不包括；排斥", example: "The study excluded participants with pre-existing medical conditions to minimize confounding variables.", exampleCn: "该研究排除了有既往病史的参与者以尽量减少混杂变量。" },
+  { word: "execute", phonetic: "/ˈeksɪkjuːt/", meaning: "v. 执行；实施；处决", example: "The ability to formulate a strategic plan is meaningless without the capacity to execute it effectively.", exampleCn: "制定战略计划的能力如果没有有效执行的能力是毫无意义的。" },
+  { word: "exert", phonetic: "/ɪɡˈzɜːrt/", meaning: "v. 施加；运用；努力", example: "Social media platforms exert an increasingly powerful influence on public opinion and political discourse.", exampleCn: "社交媒体平台对公众舆论和政治话语施加着日益强大的影响。" },
+  { word: "exhibit", phonetic: "/ɪɡˈzɪbɪt/", meaning: "v. 展示；展出；表现出 n. 展览品", example: "Children who grow up in multilingual environments often exhibit superior cognitive flexibility compared to their monolingual peers.", exampleCn: "在多语言环境中成长的儿童与其单语同龄人相比往往表现出更优越的认知灵活性。" },
+  { word: "expand", phonetic: "/ɪkˈspænd/", meaning: "v. 扩大；扩展；膨胀", example: "The company has aggressively expanded its operations into emerging markets across Southeast Asia and Africa.", exampleCn: "该公司已积极将业务扩展到东南亚和非洲的新兴市场。" },
+  { word: "expertise", phonetic: "/ˌekspɜːrˈtiːz/", meaning: "n. 专长；专门知识；专业技能", example: "Addressing complex global challenges requires pooling expertise from diverse fields including science, economics, and public policy.", exampleCn: "应对复杂的全球挑战需要汇集来自科学、经济和公共政策等不同领域的专业知识。" },
+  { word: "explicit", phonetic: "/ɪkˈsplɪsɪt/", meaning: "adj. 明确的；清楚的；直言的", example: "The contract contains explicit provisions regarding intellectual property rights and confidentiality obligations.", exampleCn: "合同包含关于知识产权和保密义务的明确规定。" },
+  { word: "exploit", phonetic: "/ɪkˈsplɔɪt/", meaning: "v. 利用；开发；剥削 n. 功绩", example: "Cybercriminals often exploit vulnerabilities in outdated software systems to gain unauthorized access to sensitive data.", exampleCn: "网络犯罪分子经常利用过时软件系统中的漏洞未经授权访问敏感数据。" },
+  { word: "export", phonetic: "/ɪkˈspɔːrt/", meaning: "v. 出口；输出 n. 出口产品", example: "The country has transitioned from primarily exporting raw materials to exporting high-value manufactured goods.", exampleCn: "该国已从主要出口原材料转变为出口高价值制成品。" },
+  { word: "expose", phonetic: "/ɪkˈspoʊz/", meaning: "v. 暴露；揭露；使接触", example: "The investigative report exposed systemic corruption within the regulatory agency responsible for food safety.", exampleCn: "调查报道揭露了负责食品安全的监管机构内部的系统性腐败。" },
+  { word: "external", phonetic: "/ɪkˈstɜːrnl/", meaning: "adj. 外部的；外来的；表面的", example: "The domestic economy remains vulnerable to external shocks such as fluctuations in global commodity prices.", exampleCn: "国内经济仍然容易受到全球商品价格波动等外部冲击的影响。" },
+  { word: "extract", phonetic: "/ɪkˈstrækt/", meaning: "v. 提取；取出；摘录", example: "Advanced data mining techniques can extract valuable insights from vast repositories of unstructured information.", exampleCn: "先进的数据挖掘技术可以从庞大的非结构化信息库中提取有价值的见解。" },
+  { word: "extraordinary", phonetic: "/ɪkˈstrɔːrdəneri/", meaning: "adj. 非凡的；特别的；出色的", example: "The extraordinary resilience demonstrated by communities recovering from natural disasters deserves both recognition and support.", exampleCn: "社区在自然灾害恢复中表现出的非凡韧性值得认可和支持。" },
+  { word: "extreme", phonetic: "/ɪkˈstriːm/", meaning: "adj. 极端的；极度的；尽头的", example: "Extreme weather events, including floods and droughts, have become increasingly frequent due to global climate change.", exampleCn: "由于全球气候变化包括洪水和干旱在内的极端天气事件变得越来越频繁。" },
+  { word: "facilitate", phonetic: "/fəˈsɪlɪteɪt/", meaning: "v. 促进；有助于；使便利", example: "International exchange programs facilitate cross-cultural understanding and the sharing of academic knowledge.", exampleCn: "国际交流项目促进了跨文化理解和学术知识的共享。" },
+  { word: "faculty", phonetic: "/ˈfæklti/", meaning: "n. 学院；系；全体教员；能力", example: "The university has recruited distinguished scholars from around the world to strengthen its faculty of engineering.", exampleCn: "该大学已从世界各地招募杰出学者以加强其工程学院的师资。" },
+  { word: "feasible", phonetic: "/ˈfiːzəbl/", meaning: "adj. 可行的；可能的；行得通的", example: "Economists debate whether a universal basic income is financially feasible on a national scale.", exampleCn: "经济学家们争论全民基本收入在国家层面是否在财务上可行。" },
+  { word: "feature", phonetic: "/ˈfiːtʃər/", meaning: "n. 特征；特色 v. 以...为特色", example: "A striking feature of the modern economy is the growing prominence of intangible assets such as data and intellectual property.", exampleCn: "现代经济的一个显著特征是数据和知识产权等无形资产日益突出。" },
+  { word: "finance", phonetic: "/ˈfaɪnæns/", meaning: "n. 金融；财政 v. 资助", example: "Green bonds have emerged as an innovative mechanism to finance environmentally sustainable infrastructure projects.", exampleCn: "绿色债券已成为资助环境可持续基础设施项目的创新机制。" },
+  { word: "flexible", phonetic: "/ˈfleksəbl/", meaning: "adj. 灵活的；有弹性的；可变通的", example: "The post-pandemic workplace is expected to adopt more flexible work arrangements including remote and hybrid models.", exampleCn: "预计疫情后的工作场所将采用包括远程和混合模式在内的更灵活的工作安排。" },
+  { word: "flourish", phonetic: "/ˈflɜːrɪʃ/", meaning: "v. 繁荣；兴旺；茁壮成长", example: "Cultural and artistic expression can only flourish in societies that guarantee freedom of speech and creative liberty.", exampleCn: "文化和艺术表达只有在保障言论自由和创作自由的社会中才能蓬勃发展。" },
+  { word: "fluctuate", phonetic: "/ˈflʌktʃueɪt/", meaning: "v. 波动；起伏；变动", example: "The prices of agricultural commodities tend to fluctuate significantly depending on weather conditions and global supply.", exampleCn: "农产品价格往往会因天气条件和全球供应而大幅波动。" },
+  { word: "forge", phonetic: "/fɔːrdʒ/", meaning: "v. 锻造；建立；伪造", example: "The two countries have forged a strategic partnership aimed at promoting regional economic integration.", exampleCn: "两国已建立了旨在促进区域经济一体化的战略伙伴关系。" },
+  { word: "formal", phonetic: "/ˈfɔːrml/", meaning: "adj. 正式的；正规的；形式上的", example: "A formal education system should strike a balance between transmitting established knowledge and fostering independent inquiry.", exampleCn: "正规教育体系应在传授既有知识和培养独立探索之间取得平衡。" },
+  { word: "foundation", phonetic: "/faʊnˈdeɪʃn/", meaning: "n. 基础；基金会；创立", example: "Solid foundational knowledge in mathematics and science is indispensable for innovation in engineering and technology.", exampleCn: "扎实的数学和科学基础知识对于工程和技术创新是不可或缺的。" },
+  { word: "fulfill", phonetic: "/fʊlˈfɪl/", meaning: "v. 实现；履行；满足", example: "Education should aim to help every student fulfill their unique potential rather than conform to a uniform standard.", exampleCn: "教育应旨在帮助每个学生实现其独特潜力而不是符合统一标准。" },
+  { word: "fundamental", phonetic: "/ˌfʌndəˈmentl/", meaning: "adj. 基本的；根本的；基础的", example: "Freedom of expression is a fundamental human right enshrined in numerous international conventions and declarations.", exampleCn: "表达自由是载入众多国际公约和宣言的一项基本人权。" },
+  { word: "generate", phonetic: "/ˈdʒenəreɪt/", meaning: "v. 产生；生成；引起", example: "The circular economy model aims to generate economic value while minimizing waste and environmental degradation.", exampleCn: "循环经济模式旨在产生经济价值的同时最小化废物和环境退化。" },
+  { word: "genuine", phonetic: "/ˈdʒenjuɪn/", meaning: "adj. 真正的；真诚的；真实的", example: "Genuine progress in gender equality requires not only legislative reforms but also profound changes in social attitudes.", exampleCn: "性别平等的真正进步不仅需要立法改革还需要社会态度的深刻转变。" },
+  { word: "global", phonetic: "/ˈɡloʊbl/", meaning: "adj. 全球的；全面的；整体的", example: "The global community must take collective responsibility for addressing challenges that transcend national borders.", exampleCn: "国际社会必须承担起解决超越国界挑战的集体责任。" },
+  { word: "grant", phonetic: "/ɡrænt/", meaning: "v. 授予；准予 n. 拨款；补助金", example: "The research team was granted substantial funding to investigate the long-term effects of microplastics on marine ecosystems.", exampleCn: "研究团队获得了大量资助以调查微塑料对海洋生态系统的长期影响。" },
+  { word: "grasp", phonetic: "/ɡræsp/", meaning: "v. 抓住；理解 n. 掌握；领会", example: "A thorough grasp of statistical methods is essential for conducting rigorous empirical research in the social sciences.", exampleCn: "彻底掌握统计方法对于在社会科学中进行严格的实证研究至关重要。" },
+  { word: "guarantee", phonetic: "/ˌɡærənˈtiː/", meaning: "n./v. 保证；担保；保修", example: "Access to quality education should be guaranteed to every child regardless of their family's socioeconomic background.", exampleCn: "每个孩子无论其家庭社会经济背景如何都应保障获得优质教育的机会。" },
+  { word: "hamper", phonetic: "/ˈhæmpər/", meaning: "v. 阻碍；妨碍；束缚", example: "Excessive bureaucratic red tape has severely hampered the efficient implementation of infrastructure projects.", exampleCn: "过度的官僚繁文缛节严重阻碍了基础设施项目的有效实施。" },
+  { word: "hinder", phonetic: "/ˈhɪndər/", meaning: "v. 阻碍；妨碍；阻挡", example: "A lack of access to reliable internet connectivity continues to hinder educational development in rural communities.", exampleCn: "缺乏可靠的互联网接入继续阻碍农村社区的教育发展。" },
+  { word: "hostile", phonetic: "/ˈhɑːstl/", meaning: "adj. 敌对的；不利的；敌意的", example: "The proposed merger was abandoned after it encountered a hostile reception from both regulators and shareholders.", exampleCn: "拟议的合并在遭到监管机构和股东双方的敌意反对后放弃。" },
+  { word: "identical", phonetic: "/aɪˈdentɪkl/", meaning: "adj. 完全相同的；同一的", example: "Even genetically identical twins can develop remarkably different personalities due to environmental influences.", exampleCn: "即使是基因完全相同的双胞胎由于环境影响也可能发展出截然不同的性格。" },
+  { word: "identify", phonetic: "/aɪˈdentɪfaɪ/", meaning: "v. 识别；确认；认同", example: "The early identification of learning difficulties enables timely intervention and significantly improves educational outcomes.", exampleCn: "早期识别学习困难能及时干预并显著改善教育成果。" },
+  { word: "illustrate", phonetic: "/ˈɪləstreɪt/", meaning: "v. 说明；阐明；举例说明", example: "The recent economic crisis illustrates the dangers of over-reliance on a single industry for national prosperity.", exampleCn: "最近的经济危机说明了过度依赖单一产业实现国家繁荣的危险。" },
+  { word: "immerse", phonetic: "/ɪˈmɜːrs/", meaning: "v. 使沉浸；使浸没；专心于", example: "Language immersion programs have proven to be one of the most effective methods for achieving fluency in a second language.", exampleCn: "已证明语言沉浸项目是实现第二语言流利的最有效方法之一。" },
+  { word: "immune", phonetic: "/ɪˈmjuːn/", meaning: "adj. 免疫的；免除的；不受影响的", example: "No country is immune to the far-reaching consequences of global climate change and environmental degradation.", exampleCn: "没有一个国家能够免受全球气候变化和环境退化的深远影响。" },
+  { word: "impact", phonetic: "/ˈɪmpækt/", meaning: "n./v. 影响；冲击；撞击", example: "The profound impact of artificial intelligence on the future of work demands careful consideration by policy makers worldwide.", exampleCn: "人工智能对工作未来的深远影响需要世界各国决策者认真考虑。" },
+  { word: "implement", phonetic: "/ˈɪmplɪment/", meaning: "v. 实施；执行；贯彻", example: "The government has pledged to implement a comprehensive reform of the healthcare system over the next five years.", exampleCn: "政府已承诺在未来五年内实施医疗卫生系统的全面改革。" },
+  { word: "imply", phonetic: "/ɪmˈplaɪ/", meaning: "v. 暗示；意味着；表明", example: "The latest scientific findings imply that current climate targets may be insufficient to prevent catastrophic warming.", exampleCn: "最新的科学发现意味着当前气候目标可能不足以防止灾难性的变暖。" },
+  { word: "impose", phonetic: "/ɪmˈpoʊz/", meaning: "v. 强加；征收；施加", example: "Several countries have imposed temporary export restrictions on essential medical supplies during public health emergencies.", exampleCn: "几个国家在公共卫生紧急情况期间对基本医疗物资实施了临时出口限制。" },
+  { word: "incentive", phonetic: "/ɪnˈsentɪv/", meaning: "n. 激励；奖励；刺激", example: "Tax incentives for research and development have proven effective in stimulating private sector innovation.", exampleCn: "研发的税收激励措施已证明在刺激私营部门创新方面有效。" },
+  { word: "incident", phonetic: "/ˈɪnsɪdənt/", meaning: "n. 事件；事故；事变", example: "The environmental incident raised serious questions about the adequacy of industrial safety regulations.", exampleCn: "这起环境事件对工业安全法规的充分性提出了严重质疑。" },
+  { word: "incorporate", phonetic: "/ɪnˈkɔːrpəreɪt/", meaning: "v. 包含；纳入；合并", example: "Modern urban planning must incorporate principles of environmental sustainability and social inclusivity.", exampleCn: "现代城市规划必须纳入环境可持续性和社会包容性原则。" },
+  { word: "indicate", phonetic: "/ˈɪndɪkeɪt/", meaning: "v. 表明；指示；暗示", example: "Preliminary data indicates that the new teaching methodology has significantly improved student engagement and retention.", exampleCn: "初步数据表明新的教学方法显著提高了学生的参与度和记忆力。" },
+  { word: "indispensable", phonetic: "/ˌɪndɪˈspensəbl/", meaning: "adj. 不可或缺的；必需的", example: "International cooperation has become indispensable in tackling transnational challenges such as cybercrime and climate change.", exampleCn: "国际合作在应对网络犯罪和气候变化等跨国挑战中已变得不可或缺。" },
+  { word: "individual", phonetic: "/ˌɪndɪˈvɪdʒuəl/", meaning: "n. 个人 adj. 个人的；个体的", example: "Educational strategies should be tailored to meet the unique needs and strengths of each individual learner.", exampleCn: "教育策略应量身定制以满足每个个体学习者独特的需求和优势。" },
+  { word: "inevitable", phonetic: "/ɪnˈevɪtəbl/", meaning: "adj. 不可避免的；必然发生的", example: "Some degree of economic disruption is inevitable during the transition from fossil fuels to renewable energy sources.", exampleCn: "在从化石燃料向可再生能源过渡期间一定程度的经济混乱是不可避免的。" },
+  { word: "influence", phonetic: "/ˈɪnfluəns/", meaning: "n./v. 影响；影响力；势力", example: "Peer influence during adolescence can have lasting effects on behavioral patterns and decision-making processes.", exampleCn: "青春期的同伴影响可能对行为模式和决策过程产生持久影响。" },
+  { word: "infrastructure", phonetic: "/ˈɪnfrəstrʌktʃər/", meaning: "n. 基础设施", example: "Massive investment in digital infrastructure is essential for bridging the urban-rural divide in the information age.", exampleCn: "大规模投资数字基础设施对于弥合信息时代的城乡差距至关重要。" },
+  { word: "inherent", phonetic: "/ɪnˈhɪrənt/", meaning: "adj. 固有的；内在的；天生的", example: "There are inherent limitations to what can be achieved through technological solutions alone without addressing social factors.", exampleCn: "在不解决社会因素的情况下仅通过技术解决方案所能实现的目标存在固有的局限性。" },
+  { word: "initiative", phonetic: "/ɪˈnɪʃətɪv/", meaning: "n. 倡议；主动性；积极性", example: "The government has launched a nationwide initiative to promote reading among children and young adults.", exampleCn: "政府已发起全国性的倡议以促进儿童和年轻人阅读。" },
+  { word: "innovation", phonetic: "/ˌɪnəˈveɪʃn/", meaning: "n. 创新；革新；新方法", example: "Institutional innovation is often as important as technological innovation in driving sustainable development.", exampleCn: "在推动可持续发展方面制度创新往往与技术创新同等重要。" },
+  { word: "institution", phonetic: "/ˌɪnstɪˈtuːʃn/", meaning: "n. 机构；制度；惯例", example: "Strong democratic institutions are the bedrock of political stability and sustainable economic development.", exampleCn: "强有力的民主制度是政治稳定和可持续经济发展的基石。" },
+  { word: "integrate", phonetic: "/ˈɪntɪɡreɪt/", meaning: "v. 融入；整合；合并", example: "Smart city technologies aim to integrate data from various sources to optimize urban services and resource allocation.", exampleCn: "智慧城市技术旨在整合来自各种来源的数据以优化城市服务和资源分配。" },
+  { word: "integrity", phonetic: "/ɪnˈteɡrəti/", meaning: "n. 正直；诚实；完整", example: "Maintaining academic integrity is the collective responsibility of students, faculty, and the entire educational institution.", exampleCn: "维护学术诚信是学生、教职员工和整个教育机构的集体责任。" },
+  { word: "intellectual", phonetic: "/ˌɪntəˈlektʃuəl/", meaning: "adj. 智力的；知识的；有才智的", example: "The protection of intellectual property rights is crucial for incentivizing innovation and creative expression.", exampleCn: "保护知识产权对于激励创新和创造性表达至关重要。" },
+  { word: "intense", phonetic: "/ɪnˈtens/", meaning: "adj. 强烈的；紧张的；激烈的", example: "The debate over the ethical implications of artificial intelligence has become increasingly intense in academic circles.", exampleCn: "关于人工智能伦理影响的争论在学术界已变得越来越激烈。" },
+  { word: "interact", phonetic: "/ˌɪntərˈækt/", meaning: "v. 互动；相互作用；交流", example: "The way young people interact with digital media has fundamentally transformed patterns of social communication.", exampleCn: "年轻人与数字媒体互动的方式已从根本上改变了社交沟通的模式。" },
+  { word: "investigate", phonetic: "/ɪnˈvestɪɡeɪt/", meaning: "v. 调查；研究；审查", example: "A special commission was formed to investigate the causes of the unprecedented environmental disaster.", exampleCn: "成立了一个特别委员会调查这起前所未有的环境灾难的原因。" },
+  { word: "investment", phonetic: "/ɪnˈvestmənt/", meaning: "n. 投资；投入；投资物", example: "Investment in early childhood education yields substantial returns in terms of long-term cognitive and social development.", exampleCn: "早期儿童教育的投入在长期认知和社会发展的回报是可观的。" },
+  { word: "involve", phonetic: "/ɪnˈvɑːlv/", meaning: "v. 涉及；包含；牵涉", example: "Successful environmental conservation necessarily involves the active participation of local communities and stakeholders.", exampleCn: "成功的环境保护必然涉及当地社区和相关方的积极参与。" },
+  { word: "isolate", phonetic: "/ˈaɪsəleɪt/", meaning: "v. 隔离；孤立；分离", example: "No nation can afford to isolate itself from the global economy in an increasingly interconnected world.", exampleCn: "在日益互联的世界中，没有国家能够承担与全球经济隔绝的代价。" },
+  { word: "issue", phonetic: "/ˈɪʃuː/", meaning: "n. 问题 v. 发布；发行", example: "Food security has re-emerged as a critical global issue in the context of climate change and geopolitical tensions.", exampleCn: "气候变化和地缘政治紧张的背景下食品安全已重新成为一个关键的全球性问题。" },
+  { word: "justify", phonetic: "/ˈdʒʌstɪfaɪ/", meaning: "v. 证明...正当；为...辩护", example: "The potential long-term benefits of space exploration arguably justify the substantial financial investment required.", exampleCn: "太空探索的潜在长期利益可以说证明了所需大量资金投入的合理性。" },
+  { word: "launch", phonetic: "/lɔːntʃ/", meaning: "v./n. 发射；发起；推出", example: "The international community launched an unprecedented humanitarian relief operation in response to the devastating earthquake.", exampleCn: "国际社会发起了一场空前的人道主义救援行动以应对这次毁灭性的地震。" },
+  { word: "legislation", phonetic: "/ˌledʒɪsˈleɪʃn/", meaning: "n. 法律；法规；立法", example: "Comprehensive legislation has been enacted to protect personal data and regulate the collection practices of tech companies.", exampleCn: "已颁布全面的立法以保护个人数据并规范科技公司的收集行为。" },
+  { word: "liable", phonetic: "/ˈlaɪəbl/", meaning: "adj. 有责任的；易...的；有...倾向的", example: "Companies found to be in violation of environmental regulations are liable for substantial fines and legal penalties.", exampleCn: "被发现违反环境法规的公司将面临巨额罚款和法定处罚。" },
+  { word: "likelihood", phonetic: "/ˈlaɪklihʊd/", meaning: "n. 可能性；概率", example: "Early detection and treatment significantly reduce the likelihood of long-term complications from chronic diseases.", exampleCn: "早期发现和治疗显著降低了慢性病长期并发症的可能性。" },
+  { word: "literacy", phonetic: "/ˈlɪtərəsi/", meaning: "n. 读写能力；素养；知识水平", example: "Digital literacy has become as fundamental as traditional literacy in navigating the complexities of modern society.", exampleCn: "数字素养已成为与传统读写能力一样在现代社会复杂性中航行所必需的基本素养。" },
+  { word: "logical", phonetic: "/ˈlɑːdʒɪkl/", meaning: "adj. 合乎逻辑的；合理的", example: "A logical and systematic approach to problem-solving is one of the most transferable skills across all professions.", exampleCn: "逻辑性和系统性的问题解决方法是所有职业中最可转移的技能之一。" },
+  { word: "magnificent", phonetic: "/mæɡˈnɪfɪsnt/", meaning: "adj. 壮丽的；宏伟的；极好的", example: "The magnificent architectural achievements of ancient civilizations continue to inspire contemporary designers and engineers.", exampleCn: "古代文明的宏伟建筑成就继续激励着当代设计师和工程师。" },
+  { word: "maintain", phonetic: "/meɪnˈteɪn/", meaning: "v. 维持；保持；维护", example: "It is essential to maintain a delicate balance between economic development and environmental preservation.", exampleCn: "在经济发展和环境保护之间保持微妙的平衡至关重要。" },
+  { word: "manifest", phonetic: "/ˈmænɪfest/", meaning: "v. 显示；表明 adj. 明显的", example: "The consequences of climate change manifest themselves in increasingly frequent and severe extreme weather events.", exampleCn: "气候变化的后果通过日益频繁和严重的极端天气事件显现出来。" },
+  { word: "manipulate", phonetic: "/məˈnɪpjuleɪt/", meaning: "v. 操纵；控制；操作", example: "The spread of deliberately manipulated information poses a grave threat to the integrity of democratic processes.", exampleCn: "故意操纵的信息传播对民主进程的完整性构成严重威胁。" },
+  { word: "mechanism", phonetic: "/ˈmekənɪzəm/", meaning: "n. 机制；原理；机构", example: "Scientists are still working to understand the precise biological mechanisms underlying the aging process.", exampleCn: "科学家们仍在努力理解衰老过程背后的精确生物学机制。" },
+  { word: "migrate", phonetic: "/ˈmaɪɡreɪt/", meaning: "v. 迁移；迁徙；转移", example: "Rural populations continue to migrate to urban centers in search of better employment and educational opportunities.", exampleCn: "农村人口继续向城市中心迁移以寻求更好的就业和教育机会。" },
+  { word: "moderate", phonetic: "/ˈmɑːdərət/", meaning: "adj. 适度的 v. 缓和；主持", example: "Studies suggest that moderate physical activity for at least thirty minutes daily can significantly reduce cardiovascular risks.", exampleCn: "研究表明每天至少三十分钟的适度体育活动能显著降低心血管风险。" },
+  { word: "monitor", phonetic: "/ˈmɑːnɪtər/", meaning: "v. 监控；监测 n. 显示器", example: "Satellite technology enables scientists to monitor deforestation patterns and biodiversity loss in real time.", exampleCn: "卫星技术使科学家能够实时监测森林砍伐模式和生物多样性丧失。" },
+  { word: "motivate", phonetic: "/ˈmoʊtɪveɪt/", meaning: "v. 激励；激发；驱动", example: "Intrinsic curiosity rather than external rewards often motivates the most groundbreaking scientific discoveries.", exampleCn: "内在好奇心而非外部奖励往往驱动最具突破性的科学发现。" },
+  { word: "mutual", phonetic: "/ˈmjuːtʃuəl/", meaning: "adj. 相互的；共同的；彼此的", example: "International partnerships should be built on principles of mutual respect, shared benefits, and common responsibility.", exampleCn: "国际伙伴关系应建立在相互尊重、互利共赢和共同责任的原则之上。" },
+  { word: "negotiate", phonetic: "/nɪˈɡoʊʃieɪt/", meaning: "v. 谈判；协商；商定", example: "The ability to negotiate effectively across cultural boundaries is an increasingly valued competency in global business.", exampleCn: "跨文化有效谈判的能力是全球商业中日益受到重视的能力。" },
+  { word: "neutral", phonetic: "/ˈnuːtrəl/", meaning: "adj. 中立的；中性的；不偏不倚的", example: "Journalists are expected to maintain a neutral and objective stance when reporting on politically sensitive issues.", exampleCn: "记者在报道政治敏感问题时被期望保持中立和客观的立场。" },
+  { word: "notion", phonetic: "/ˈnoʊʃn/", meaning: "n. 概念；观念；想法", example: "The traditional notion that economic growth inevitably leads to environmental degradation is being challenged.", exampleCn: "经济增长不可避免地导致环境退化的传统观念正在受到挑战。" },
+  { word: "numerous", phonetic: "/ˈnuːmərəs/", meaning: "adj. 许多的；大量的", example: "There have been numerous studies demonstrating the positive correlation between education levels and economic productivity.", exampleCn: "已有大量研究证明教育水平与经济生产力之间的正相关关系。" },
+  { word: "objective", phonetic: "/əbˈdʒektɪv/", meaning: "n. 目标 adj. 客观的", example: "The primary objective of the research is to develop a comprehensive framework for assessing environmental sustainability.", exampleCn: "该研究的主要目标是开发一个评估环境可持续性的全面框架。" },
+  { word: "obligation", phonetic: "/ˌɑːblɪˈɡeɪʃn/", meaning: "n. 义务；责任；债务", example: "Developed nations have a moral obligation to assist developing countries in their transition to low-carbon economies.", exampleCn: "发达国家有道义责任协助发展中国家向低碳经济转型。" },
+  { word: "obtain", phonetic: "/əbˈteɪn/", meaning: "v. 获得；得到；存在", example: "Informed consent must be obtained from all participants before any medical research involving human subjects can commence.", exampleCn: "在涉及人体受试者的任何医学研究开始前必须获得所有参与者的知情同意。" },
+  { word: "occupy", phonetic: "/ˈɑːkjupaɪ/", meaning: "v. 占据；占用；忙于", example: "The question of how to achieve sustainable development continues to occupy a central position in global policy discourse.", exampleCn: "如何实现可持续发展的问题继续占据全球政策话语的中心位置。" },
+  { word: "offend", phonetic: "/əˈfend/", meaning: "v. 冒犯；得罪；违反", example: "Public figures must be mindful that their remarks may inadvertently offend communities with different cultural values.", exampleCn: "公众人物必须注意其言论可能无意中冒犯具有不同文化价值观的群体。" },
+  { word: "option", phonetic: "/ˈɑːpʃn/", meaning: "n. 选择；选项；选修课", example: "Online learning platforms provide flexible options for individuals seeking to upgrade their skills while maintaining employment.", exampleCn: "在线学习平台为寻求在保持就业的同时提升技能的个体提供了灵活的选择。" },
+  { word: "outcome", phonetic: "/ˈaʊtkʌm/", meaning: "n. 结果；后果；结局", example: "The long-term outcome of the educational reform will depend largely on the quality of its implementation at the local level.", exampleCn: "教育改革的长期结果将在很大程度上取决于其在地方层面的实施质量。" },
+  { word: "overall", phonetic: "/ˌoʊvərˈɔːl/", meaning: "adj. 整体的；全面的 adv. 总体上", example: "The overall trend toward renewable energy adoption has accelerated despite short-term fluctuations in policy support.", exampleCn: "尽管政策支持有短期波动，但可再生能源采用的整体趋势已经加速。" },
+  { word: "overcome", phonetic: "/ˌoʊvərˈkʌm/", meaning: "v. 克服；战胜；解决", example: "International cooperation is essential to overcome the collective challenges posed by global climate change.", exampleCn: "国际合作对于克服全球气候变化带来的集体挑战至关重要。" },
+  { word: "overwhelm", phonetic: "/ˌoʊvərˈwelm/", meaning: "v. 压倒；淹没；使不知所措", example: "Healthcare systems in many regions were overwhelmed by the sudden surge in demand for emergency medical services.", exampleCn: "许多地区的医疗系统被急诊服务需求的突然激增所压垮。" },
+  { word: "participate", phonetic: "/pɑːrˈtɪsɪpeɪt/", meaning: "v. 参与；参加", example: "Citizens are encouraged to participate in the decision-making process through public hearings and community consultations.", exampleCn: "鼓励公民通过公开听证会和社区咨询参与决策过程。" },
+  { word: "peculiar", phonetic: "/pɪˈkjuːliər/", meaning: "adj. 奇怪的；独特的；特有的", example: "Each ecosystem has its own peculiar set of species interactions that have evolved over millions of years.", exampleCn: "每个生态系统都有其独特的物种相互作用组合经过数百万年的进化。" },
+  { word: "perceive", phonetic: "/pərˈsiːv/", meaning: "v. 感知；察觉；理解", example: "How the public perceives the risks associated with new technologies often differs significantly from scientific assessments.", exampleCn: "公众如何看待与新技术相关的风险往往与科学评估有显著差异。" },
+  { word: "permanent", phonetic: "/ˈpɜːrmənənt/", meaning: "adj. 永久的；长期的；不变的", example: "Certain pollutants can cause permanent damage to ecosystems that may take centuries to recover.", exampleCn: "某些污染物可能对生态系统造成永久性损害需要几个世纪才能恢复。" },
+  { word: "persist", phonetic: "/pərˈsɪst/", meaning: "v. 坚持；持续存在；固执", example: "If current trends persist, global average temperatures are projected to rise by more than two degrees Celsius by 2100.", exampleCn: "如果当前趋势持续下去到2100年全球平均气温预计将上升超过两摄氏度。" },
+  { word: "perspective", phonetic: "/pərˈspektɪv/", meaning: "n. 观点；视角；透视", example: "Studying history provides students with valuable perspectives on contemporary social and political issues.", exampleCn: "学习历史为学生提供了对当代社会和政治问题的宝贵视角。" }
+];
+
+
+</script>
+<script>
+// ===== Shuffle words =====
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+shuffle(WORDS);
+
+// ===== Speech Synthesis =====
+let speaking = false;
+
+function speak(word) {
+  if (speaking) {
+    window.speechSynthesis.cancel();
+    speaking = false;
+    document.querySelectorAll('.speak-btn').forEach(b => b.classList.remove('speaking'));
+    return;
+  }
+  const utterance = new SpeechSynthesisUtterance(word);
+  utterance.lang = 'en-US';
+  utterance.rate = 0.85;
+  utterance.pitch = 1;
+
+  // Try to pick an English voice
+  const voices = window.speechSynthesis.getVoices();
+  const enVoice = voices.find(v => v.lang.startsWith('en')) || voices.find(v => v.lang.startsWith('en-US'));
+  if (enVoice) utterance.voice = enVoice;
+
+  const allBtns = document.querySelectorAll('.speak-btn');
+  allBtns.forEach(b => b.classList.add('speaking'));
+
+  utterance.onend = () => {
+    speaking = false;
+    allBtns.forEach(b => b.classList.remove('speaking'));
+  };
+  utterance.onerror = () => {
+    speaking = false;
+    allBtns.forEach(b => b.classList.remove('speaking'));
+  };
+
+  speaking = true;
+  window.speechSynthesis.speak(utterance);
+}
+
+function speakCurrentWord() {
+  const word = WORDS[currentWordIdx].word;
+  speak(word);
+}
+
+// ===== State Management =====
+const STORAGE_KEY = 'cet6_vocab_state';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) { /* corrupted data, reset */ }
+  return {};
+}
+
+function saveState(state) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getWordState(wordIdx) {
+  const s = loadState();
+  const key = String(wordIdx);
+  return s[key] || { status: 'new', interval: 0, ease: 2.5, nextReview: null, reviewedToday: 0 };
+}
+
+function updateWordState(wordIdx, updates) {
+  const s = loadState();
+  const key = String(wordIdx);
+  s[key] = { ...getWordState(wordIdx), ...updates };
+  saveState(s);
+}
+
+// ===== SM-2 Spaced Repetition =====
+function sm2Review(wordIdx, score) {
+  const ws = getWordState(wordIdx);
+  let { interval, ease } = ws;
+
+  if (score < 2) {
+    // Failed — reset
+    interval = 0;
+  } else if (interval === 0) {
+    interval = 1;
+  } else if (interval === 1) {
+    interval = 3;
+  } else {
+    interval = Math.round(interval * ease);
+  }
+
+  // Update ease factor
+  ease = Math.max(1.3, ease + (0.1 - (3 - score) * (0.08 + (3 - score) * 0.02)));
+
+  const nextReview = Date.now() + interval * 24 * 60 * 60 * 1000;
+  const status = interval >= 21 ? 'mastered' : 'learning';
+
+  updateWordState(wordIdx, {
+    interval, ease, nextReview, status,
+    reviewedToday: ws.reviewedToday + 1,
+    lastScore: score
+  });
+
+  return { interval, nextReview, status };
+}
+
+// ===== Get today's review queue =====
+function getTodayReviews() {
+  const now = Date.now();
+  const today = new Date().toDateString();
+  const reviewList = [];
+
+  WORDS.forEach((_, idx) => {
+    const ws = getWordState(idx);
+    if (ws.status === 'new') {
+      reviewList.push(idx);
+    } else if (ws.nextReview && ws.nextReview <= now) {
+      reviewList.push(idx);
+    }
+  });
+
+  // Prioritize overdue items, then new ones
+  reviewList.sort((a, b) => {
+    const sa = getWordState(a);
+    const sb = getWordState(b);
+    if (sa.status === 'new' && sb.status !== 'new') return 1;
+    if (sb.status === 'new' && sa.status !== 'new') return -1;
+    return (sa.nextReview || 0) - (sb.nextReview || 0);
+  });
+
+  return reviewList;
+}
+
+// ===== Statistics =====
+function getStats() {
+  let mastered = 0, learning = 0, fresh = 0;
+  const todayStr = new Date().toDateString();
+  let todayReviewed = 0;
+
+  WORDS.forEach((_, idx) => {
+    const ws = getWordState(idx);
+    if (ws.status === 'mastered') mastered++;
+    else if (ws.status === 'learning') learning++;
+    else fresh++;
+
+    // Check if reviewed today
+    const lastKey = `lastReviewDate_${idx}`;
+    const lastDate = localStorage.getItem(lastKey);
+    if (lastDate === todayStr) todayReviewed++;
+  });
+
+  return {
+    total: WORDS.length,
+    mastered,
+    learning,
+    fresh,
+    todayReviewed,
+    todayPending: getTodayReviews().length
+  };
+}
+
+// ===== Navigation =====
+let currentWordIdx = 0;
+
+function switchTab(tabName) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+
+  const view = document.getElementById('view-' + tabName);
+  if (view) view.classList.add('active');
+
+  const tab = document.querySelector(`.tab[data-tab="${tabName}"]`);
+  if (tab) tab.classList.add('active');
+
+  if (tabName === 'browse') renderBrowseCard();
+  if (tabName === 'review') renderReview();
+  if (tabName === 'stats') renderStats();
+}
+
+// Tab bar click handlers
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+});
+
+// ===== Browse Card =====
+function renderBrowseCard() {
+  const word = WORDS[currentWordIdx];
+  const card = document.getElementById('card');
+  card.classList.remove('flipped');
+
+  document.getElementById('card-word').textContent = word.word;
+  document.getElementById('card-phonetic').textContent = word.phonetic;
+  document.getElementById('card-meaning').textContent = word.meaning;
+  document.getElementById('card-example').textContent = word.example;
+  document.getElementById('card-example-cn').textContent = word.exampleCn;
+  const idxText = `${currentWordIdx + 1} / ${WORDS.length}`;
+  document.getElementById('card-index').textContent = idxText;
+  document.getElementById('card-index-desk').textContent = idxText;
+}
+
+document.getElementById('card').addEventListener('click', function() {
+  this.classList.toggle('flipped');
+});
+
+document.getElementById('btn-prev').addEventListener('click', () => {
+  currentWordIdx = (currentWordIdx - 1 + WORDS.length) % WORDS.length;
+  renderBrowseCard();
+});
+
+document.getElementById('btn-next').addEventListener('click', () => {
+  currentWordIdx = (currentWordIdx + 1) % WORDS.length;
+  renderBrowseCard();
+});
+
+document.getElementById('btn-master').addEventListener('click', () => {
+  sm2Review(currentWordIdx, 4);
+  currentWordIdx = (currentWordIdx + 1) % WORDS.length;
+  renderBrowseCard();
+  updateHeaderStats();
+});
+
+document.getElementById('btn-forget').addEventListener('click', () => {
+  sm2Review(currentWordIdx, 1);
+  updateHeaderStats();
+});
+
+// Speak buttons
+document.getElementById('card-speak').addEventListener('click', (e) => {
+  e.stopPropagation();
+  speakCurrentWord();
+});
+
+document.getElementById('card-speak-back').addEventListener('click', (e) => {
+  e.stopPropagation();
+  speakCurrentWord();
+});
+
+document.getElementById('review-speak').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const wordIdx = reviewQueue[reviewIdx];
+  speak(WORDS[wordIdx].word);
+});
+
+document.getElementById('review-speak-back').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const wordIdx = reviewQueue[reviewIdx];
+  speak(WORDS[wordIdx].word);
+});
+
+// Desktop browse panel buttons
+document.getElementById('btn-prev-desk').addEventListener('click', () => {
+  currentWordIdx = (currentWordIdx - 1 + WORDS.length) % WORDS.length;
+  renderBrowseCard();
+});
+
+document.getElementById('btn-next-desk').addEventListener('click', () => {
+  currentWordIdx = (currentWordIdx + 1) % WORDS.length;
+  renderBrowseCard();
+});
+
+document.getElementById('btn-master-desk').addEventListener('click', () => {
+  sm2Review(currentWordIdx, 4);
+  currentWordIdx = (currentWordIdx + 1) % WORDS.length;
+  renderBrowseCard();
+  updateHeaderStats();
+});
+
+document.getElementById('btn-forget-desk').addEventListener('click', () => {
+  sm2Review(currentWordIdx, 1);
+  updateHeaderStats();
+});
+
+// Preload voices
+window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+
+// ===== Quiz =====
+let quizState = {
+  mode: 'en2cn',
+  words: [],
+  currentQ: 0,
+  score: 0,
+  answered: false
+};
+
+// Quiz mode toggle
+document.querySelectorAll('.quiz-mode .btn-outline').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.quiz-mode .btn-outline').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    quizState.mode = this.dataset.mode;
+  });
+});
+
+document.getElementById('btn-start-quiz').addEventListener('click', startQuiz);
+document.getElementById('btn-retry-quiz').addEventListener('click', startQuiz);
+
+function startQuiz() {
+  // Pick 20 random words
+  const indices = [];
+  while (indices.length < 20) {
+    const r = Math.floor(Math.random() * WORDS.length);
+    if (!indices.includes(r)) indices.push(r);
+  }
+
+  quizState = {
+    ...quizState,
+    words: indices,
+    currentQ: 0,
+    score: 0,
+    answered: false
+  };
+
+  document.getElementById('quiz-setup').classList.add('hidden');
+  document.getElementById('quiz-active').classList.remove('hidden');
+  document.getElementById('quiz-result').classList.add('hidden');
+  document.getElementById('quiz-options').classList.remove('hidden');
+  document.getElementById('quiz-question').classList.remove('hidden');
+  document.getElementById('quiz-progress-text').classList.remove('hidden');
+  document.querySelector('.progress-bar').classList.remove('hidden');
+
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  const wordIdx = quizState.words[quizState.currentQ];
+  const correct = WORDS[wordIdx];
+  quizState.answered = false;
+
+  // Progress
+  document.getElementById('quiz-progress-text').textContent =
+    `第 ${quizState.currentQ + 1} / 20 题`;
+  document.getElementById('quiz-progress-fill').style.width =
+    `${(quizState.currentQ / 20) * 100}%`;
+
+  // Question
+  if (quizState.mode === 'en2cn') {
+    document.getElementById('quiz-question').textContent = correct.word;
+  } else {
+    document.getElementById('quiz-question').textContent = correct.meaning;
+  }
+
+  // Options: pick 1 correct + 3 random wrong
+  const wrongOptions = [];
+  while (wrongOptions.length < 3) {
+    const r = Math.floor(Math.random() * WORDS.length);
+    if (r !== wordIdx && !wrongOptions.includes(r)) {
+      wrongOptions.push(r);
+    }
+  }
+
+  const optionIndices = [wordIdx, ...wrongOptions];
+  // Shuffle
+  for (let i = optionIndices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [optionIndices[i], optionIndices[j]] = [optionIndices[j], optionIndices[i]];
+  }
+
+  const optionsDiv = document.getElementById('quiz-options');
+  optionsDiv.innerHTML = '';
+
+  optionIndices.forEach(optIdx => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-option';
+    if (quizState.mode === 'en2cn') {
+      btn.textContent = WORDS[optIdx].meaning;
+    } else {
+      btn.textContent = WORDS[optIdx].word;
+    }
+    btn.addEventListener('click', () => handleQuizAnswer(optIdx, btn, wordIdx));
+    optionsDiv.appendChild(btn);
+  });
+}
+
+function handleQuizAnswer(chosenIdx, clickedBtn, correctIdx) {
+  if (quizState.answered) return;
+  quizState.answered = true;
+
+  const allBtns = document.querySelectorAll('.quiz-option');
+
+  if (chosenIdx === correctIdx) {
+    clickedBtn.classList.add('correct');
+    quizState.score++;
+  } else {
+    clickedBtn.classList.add('wrong');
+    // Highlight correct
+    allBtns.forEach(b => {
+      if (!b.classList.contains('wrong')) {
+        b.classList.add('correct');
+      }
+    });
+  }
+
+  setTimeout(() => {
+    quizState.currentQ++;
+    if (quizState.currentQ >= 20) {
+      finishQuiz();
+    } else {
+      renderQuizQuestion();
+    }
+  }, 800);
+}
+
+function finishQuiz() {
+  document.getElementById('quiz-options').classList.add('hidden');
+  document.getElementById('quiz-question').classList.add('hidden');
+  document.getElementById('quiz-progress-text').classList.add('hidden');
+  document.querySelector('.progress-bar').classList.add('hidden');
+  document.getElementById('quiz-result').classList.remove('hidden');
+  document.getElementById('quiz-score').textContent = `${quizState.score} / 20`;
+
+  // Mark quizzed words as learning (score based on result)
+  quizState.words.forEach(wIdx => {
+    const ws = getWordState(wIdx);
+    if (ws.status === 'new') {
+      updateWordState(wIdx, { status: 'learning', interval: 0, nextReview: Date.now() });
+    }
+    const todayStr = new Date().toDateString();
+    localStorage.setItem(`lastReviewDate_${wIdx}`, todayStr);
+  });
+
+  updateHeaderStats();
+}
+
+// ===== Review =====
+let reviewQueue = [];
+let reviewIdx = 0;
+
+function renderReview() {
+  reviewQueue = getTodayReviews();
+  reviewIdx = 0;
+
+  if (reviewQueue.length === 0) {
+    document.getElementById('review-empty').classList.remove('hidden');
+    document.getElementById('review-active').classList.add('hidden');
+    return;
+  }
+
+  document.getElementById('review-empty').classList.add('hidden');
+  document.getElementById('review-active').classList.remove('hidden');
+  document.getElementById('review-count').textContent = reviewQueue.length;
+
+  const card = document.getElementById('review-card');
+  card.classList.remove('flipped');
+  renderReviewCard();
+}
+
+function renderReviewCard() {
+  if (reviewIdx >= reviewQueue.length) {
+    // All done
+    document.getElementById('review-count').textContent = '0';
+    document.getElementById('review-active').classList.add('hidden');
+    document.getElementById('review-empty').classList.remove('hidden');
+    document.getElementById('review-empty').innerHTML =
+      '<p>复习完成!</p><p>今天干得不错!</p>';
+    updateHeaderStats();
+    return;
+  }
+
+  const wordIdx = reviewQueue[reviewIdx];
+  const word = WORDS[wordIdx];
+
+  document.getElementById('review-count').textContent =
+    reviewQueue.length - reviewIdx;
+
+  document.getElementById('review-word').textContent = word.word;
+  document.getElementById('review-phonetic').textContent = word.phonetic;
+  document.getElementById('review-meaning').textContent = word.meaning;
+  document.getElementById('review-example').textContent = word.example;
+  document.getElementById('review-example-cn').textContent = word.exampleCn;
+
+  const card = document.getElementById('review-card');
+  card.classList.remove('flipped');
+}
+
+document.getElementById('review-card').addEventListener('click', function() {
+  this.classList.toggle('flipped');
+});
+
+document.querySelectorAll('.score-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const score = parseInt(this.dataset.score);
+    const wordIdx = reviewQueue[reviewIdx];
+
+    sm2Review(wordIdx, score);
+
+    // Track review date
+    const todayStr = new Date().toDateString();
+    localStorage.setItem(`lastReviewDate_${wordIdx}`, todayStr);
+
+    reviewIdx++;
+    renderReviewCard();
+    updateHeaderStats();
+  });
+});
+
+// ===== Stats =====
+function renderStats() {
+  const stats = getStats();
+  document.getElementById('stat-total').textContent = stats.total;
+  document.getElementById('stat-mastered').textContent = stats.mastered;
+  document.getElementById('stat-learning').textContent = stats.learning;
+  document.getElementById('stat-new').textContent = stats.fresh;
+  document.getElementById('stat-today-reviewed').textContent = stats.todayReviewed;
+  document.getElementById('stat-today-pending').textContent = stats.todayPending;
+}
+
+// ===== Header & Badge =====
+function updateHeaderStats() {
+  const stats = getStats();
+  document.getElementById('today-count').textContent =
+    `今日待复习 ${stats.todayPending}`;
+
+  const badge = document.getElementById('review-badge');
+  if (stats.todayPending > 0) {
+    badge.textContent = stats.todayPending > 99 ? '99+' : stats.todayPending;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+// ===== Keyboard Navigation =====
+document.addEventListener('keydown', e => {
+  const activeView = document.querySelector('.view.active');
+  if (!activeView) return;
+
+  if (activeView.id === 'view-browse') {
+    if (e.key === 'ArrowLeft') document.getElementById('btn-prev').click();
+    if (e.key === 'ArrowRight') document.getElementById('btn-next').click();
+    if (e.key === ' ') { e.preventDefault(); document.getElementById('card').click(); }
+  }
+});
+
+// ===== Init =====
+function init() {
+  renderBrowseCard();
+  updateHeaderStats();
+
+  // Mark today's date check
+  const todayStr = new Date().toDateString();
+  const lastOpen = localStorage.getItem('lastOpenDate');
+  if (lastOpen !== todayStr) {
+    localStorage.setItem('lastOpenDate', todayStr);
+  }
+
+  // Register service worker for offline support
+  
+}
+
+init();
+
+</script>
+</body>
+</html>
